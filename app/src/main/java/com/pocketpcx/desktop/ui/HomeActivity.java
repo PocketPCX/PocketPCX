@@ -31,7 +31,7 @@ import org.json.JSONObject;
 import java.io.File;
 import java.util.List;
 
-/** PocketPCX v6.1.5 Main Dashboard — Dual-engine ARM64 PC platform hub. */
+/** PocketPCX v6.2.0 Main Dashboard — Dual-engine ARM64 PC platform hub. */
 public class HomeActivity extends Activity {
     private LinearLayout body;
     private LinearLayout bgDlBanner;
@@ -97,7 +97,7 @@ public class HomeActivity extends Activity {
     }
 
     private void render() {
-        body = UiKit.pageRoot(this, "PocketPCX", "v6.1.5  •  ARM64 PC Platform");
+        body = UiKit.pageRoot(this, "PocketPCX", "v6.2.0  •  ARM64 PC Platform");
 
         boolean hasRootfs = new File(SandboxPaths.rootfsDir(this), "Windows/System32/ntdll.dll").exists();
         boolean hasQemu = SandboxPaths.hasQemuBinary(this, "x86_64") || SandboxPaths.hasQemuBinary(this, "aarch64");
@@ -166,25 +166,37 @@ public class HomeActivity extends Activity {
             body.addView(stopBtn);
         }
 
-        // Official 8-Item PocketPCX v5.0 Dashboard Grid
-        body.addView(UiKit.sectionHeader(this, "Platform"));
-        addRow("Mode A", "Windows Apps", "⊞", "#0D2E5C", () -> launchMode("MODE_A_POCKETNT", hasRootfs),
-               "Mode B", hasQemu ? "Virtual PC Ready" : "Needs Engine Pack", "▣", "#3B2810", () -> launchMode("MODE_B_QEMU", true));
-        addRow("ISO Manager", "Import & Boot", "◎", "#1F2942", () -> open(IsoManagerActivity.class),
-               "Disk Manager", "QCOW2 / VHD / RAW", "⛁", "#2B2246", () -> open(DiskManagerActivity.class));
-        addRow("Engine Manager", "Mode A & QEMU", "⚙", "#232C3F", () -> open(EngineManagerActivity.class),
-               "Performance", "RAM, CPU & GPU", "∿", "#3A2612", () -> open(PerformanceActivity.class));
-        addRow("File Manager", "Android ↔ PC", "▤", "#103547", () -> open(FileExplorerActivity.class),
-               "Help & Support", "FAQ & Licenses", "ⓘ", "#163829", () -> open(HelpLicensesActivity.class));
+        // Clean minimal Home grid (all power-user modules live inside Tools & Advanced)
+        body.addView(UiKit.sectionHeader(this, "Workspace"));
+        addRow("Virtual PC", hasQemu ? "Mode B • QEMU Ready" : "Mode B • Needs Engine", "▣", "#3B2810", () -> launchMode("MODE_B_QEMU", true),
+               "File Manager", "Android ↔ PC Files", "▤", "#103547", () -> open(FileExplorerActivity.class));
+        addRow("Tools & Advanced", "ISO, Disk, Engine, Apps", "⚙", "#232C3F", () -> open(ToolsActivity.class),
+               "Settings", "Theme, Arrow & Backup", "☰", "#1D2638", () -> open(SettingsActivity.class));
 
-        body.addView(UiKit.sectionHeader(this, "Quick Access"));
-        addRow("App Library", "EXE / MSI / PE", "◧", "#1B2F4A", () -> open(AppLibraryActivity.class),
-               "Browser", "Web & HTTPS", "◉", "#0E2D4D", () -> open(BrowserActivity.class));
-        addRow("Settings", "Theme, Audio, Net", "☰", "#1D2638", () -> open(SettingsActivity.class),
-               "Diagnostics", "Probe & Logs", "⌕", "#24324A", () -> open(DiagnosticsActivity.class));
-
+        addFooterActionRow("Help & Legal Credits", "FAQ, GPL-3.0 Licenses & GitHub", () -> open(HelpLicensesActivity.class));
         addFooterUrlRow("Official Telegram", "@PocketPCX • Updates", "https://t.me/PocketPCX");
         updateDlBanner(DownloadForegroundService.getSnapshot());
+    }
+
+    private void addFooterActionRow(String title, String sub, Runnable onClick) {
+        LinearLayout c = UiKit.row(this);
+        c.setBackground(UiKit.roundRect(UiKit.SURFACE, UiKit.BORDER, 16, this));
+        c.setPadding(UiKit.dp(this, 14), UiKit.dp(this, 12), UiKit.dp(this, 14), UiKit.dp(this, 12));
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        clp.bottomMargin = UiKit.dp(this, 8);
+        c.setLayoutParams(clp);
+        c.addView(UiKit.iconTile(this, "ⓘ", Color.parseColor("#163829")));
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams collp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        collp.leftMargin = UiKit.dp(this, 12);
+        col.addView(UiKit.text(this, title, 13, UiKit.TEXT, true));
+        col.addView(UiKit.text(this, sub, 11, UiKit.MUTED, false));
+        c.addView(col, collp);
+        c.addView(UiKit.text(this, "›", 18, UiKit.MUTED, true));
+        c.setOnClickListener(v -> onClick.run());
+        body.addView(c);
     }
 
     private void launchMode(String mode, boolean ready) {

@@ -16,7 +16,7 @@ import com.pocketpcx.desktop.updates.GitHubUpdateChecker;
 
 /** Update Manager with real configurable GitHub Releases checker + official Telegram channel link. */
 public class UpdateManagerActivity extends Activity {
-    private static final String CURRENT_VERSION = "6.1.5";
+    private static final String CURRENT_VERSION = "6.2.0";
     private TextView checkStatus;
 
     @Override
@@ -28,7 +28,7 @@ public class UpdateManagerActivity extends Activity {
                 Color.parseColor("#112645"), Color.parseColor("#0A1322"), Color.parseColor("#2A4978"));
         hero.addView(UiKit.badge(this, "CURRENT • v" + CURRENT_VERSION, UiKit.OK));
         hero.addView(UiKit.spacer(this, 8));
-        hero.addView(UiKit.text(this, "PocketPCX v" + CURRENT_VERSION + " (Build 18)", 20, Color.WHITE, true));
+        hero.addView(UiKit.text(this, "PocketPCX v" + CURRENT_VERSION + " (Build 19)", 20, Color.WHITE, true));
         TextView status = UiKit.text(this, "Verified official updates only. Virtual disks & Windows files are never replaced.", 12, Color.parseColor("#C2D1E8"), false);
         hero.addView(status);
 
@@ -91,11 +91,12 @@ public class UpdateManagerActivity extends Activity {
         body.addView(ghCard);
 
         LinearLayout notes = UiKit.card(this);
-        notes.addView(UiKit.text(this, "What's New in v6.1.5", 14, UiKit.TEXT, true));
+        notes.addView(UiKit.text(this, "What's New in v6.2.0", 14, UiKit.TEXT, true));
         notes.addView(UiKit.text(this,
-                "• Fixed sudden screen zoom/resize & mid-session crashes caused by Thermal Guard throttling at 43°C\n" +
-                "• Thermal Alert is now opt-in (off by default), warn-only at 70°C, and NEVER resizes your live Windows desktop\n" +
-                "• Includes all v6.1.4 Mode B fixes: bundled keymaps/en-us, disk extension guard, 15 BIOS/UEFI/option ROMs, QMP/VNC retry, DesktopSize & live logs",
+                "• Redesigned Minimal Home Dashboard: Hero card + clean 2×2 grid (Virtual PC, File Manager, Tools & Advanced, Settings)\n" +
+                "• New Tools & Advanced hub groups all 8 power-user modules (ISO, Disk, Engine, Performance, App Library, Browser, Diagnostics, Updates) — zero features removed\n" +
+                "• Compact Help & Legal Credits + Official Telegram footer\n" +
+                "• Includes all v6.1.5 fixes: no more 43°C zoom/crash, bundled QEMU 9.2.0 + keymaps/en-us + all 16 ROMs, disk validation guard, QMP/VNC retry, unified ≡ menu & clean glow arrow",
                 12, UiKit.MUTED, false));
         body.addView(notes);
     }

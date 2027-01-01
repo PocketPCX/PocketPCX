@@ -23,7 +23,7 @@ public class HelpLicensesActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        LinearLayout body = UiKit.pageRoot(this, "About & Legal Credits", "PocketPCX v6.1.5 • com.pocketpcx.desktop");
+        LinearLayout body = UiKit.pageRoot(this, "About & Legal Credits", "PocketPCX v6.2.0 • com.pocketpcx.desktop");
 
         // Primary Legal & Open Source Credits (placed prominently per GPL-3.0 & upstream request)
         LinearLayout credits = UiKit.heroCard(this,

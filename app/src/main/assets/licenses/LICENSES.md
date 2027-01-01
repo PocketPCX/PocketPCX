@@ -18,5 +18,5 @@
 
 ## PocketPCX License
 First-party **PocketPCX** (`com.pocketpcx.desktop`) source code and all modifications to upstream PocketNT are licensed under **GNU GPL v3.0-or-later** (see `LICENSE`).
-The complete corresponding source code is packaged separately as `PocketPCX-v6.1.5-source-GPL3.tar.gz` (published at https://github.com/PocketPCX/PocketPCX).
+The complete corresponding source code is packaged separately as `PocketPCX-v6.2.0-source-GPL3.tar.gz` (published at https://github.com/PocketPCX/PocketPCX).
 No copyrighted Microsoft Windows OS files, signing keys, or proprietary binaries are bundled.
