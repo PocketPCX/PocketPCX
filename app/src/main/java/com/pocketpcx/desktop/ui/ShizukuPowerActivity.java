@@ -197,6 +197,28 @@ public class ShizukuPowerActivity extends Activity {
         copyWinCmd.setOnClickListener(v -> copyText("Windows Admin Check", "whoami /priv"));
         infoCard.addView(copyWinCmd);
         body.addView(infoCard);
+
+        // Card 4: Step-by-Step Setup Guide & FAQ
+        LinearLayout faqCard = UiKit.card(this);
+        faqCard.addView(UiKit.text(this, "FAQ: How to Set Up Shizuku / OmniShizuku", 14, UiKit.ACCENT, true));
+        faqCard.addView(UiKit.text(this,
+                "1. Does PocketPCX need phone root?\n" +
+                "   No. Mode A (Windows) and Mode B (QEMU 9.2.0) both run without root on Android 10–16.\n\n" +
+                "2. Will Shizuku / OmniShizuku work with PocketPCX?\n" +
+                "   Yes — for Android host stability (stopping Android 12–16 from killing background PC sessions via the Phantom Process Killer fix above). It does NOT install Windows kernel (.sys) drivers or run BlueStacks/LDPlayer inside Mode A.\n\n" +
+                "3. How to set up OmniShizuku or Shizuku (No Root, 5 steps):\n" +
+                "   • Step 1: Install OmniShizuku (or Shizuku) using the button above.\n" +
+                "   • Step 2: Connect your phone to Wi-Fi.\n" +
+                "   • Step 3: Tap \"Developer Options\" above and turn ON \"Wireless debugging\".\n" +
+                "     (Hidden? Open Android Settings → About Phone → tap Build Number 7 times.)\n" +
+                "   • Step 4: Open OmniShizuku/Shizuku → tap Pairing → enter the 6-digit code from Wireless Debugging → tap Start.\n" +
+                "   • Step 5: Tap \"Copy Fix Commands\" above and run them in OmniShizuku / rish (or PC ADB) once.\n\n" +
+                "4. Why does Shizuku stop after rebooting the phone?\n" +
+                "   That is normal on non-rooted phones. Turn Wireless Debugging on and tap Start again (takes 5 seconds).\n\n" +
+                "5. Need real PC root or Windows kernel drivers?\n" +
+                "   Use Mode B (Virtual PC / QEMU). Linux VMs have real root (sudo su) and Windows VMs have full kernel + driver support.",
+                11, UiKit.MUTED, false));
+        body.addView(faqCard);
     }
 
     private void addStatusRow(LinearLayout parent, String label, String val, int valColor) {

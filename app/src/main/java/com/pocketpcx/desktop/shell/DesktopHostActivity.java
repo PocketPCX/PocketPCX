@@ -645,10 +645,55 @@ public class DesktopHostActivity extends Activity {
             Toast.makeText(this, "Available in Mode A Windows desktop.", Toast.LENGTH_SHORT).show();
             return;
         }
-        // Right-click Part::Clock on the bottom taskbar (always triggers taskbar menu in taskbar.cpp)
+        String[] options = {
+                "Center Taskbar Icons  (Windows 11 style)",
+                "Left Taskbar Icons  (Classic style)",
+                "Open Live Taskbar Menu  (\"Icons in the middle\")"
+        };
+        new AlertDialog.Builder(this)
+                .setTitle("Taskbar Position")
+                .setItems(options, (d, which) -> {
+                    if (which == 0) {
+                        applyTaskbarAlignment(true);
+                    } else if (which == 1) {
+                        applyTaskbarAlignment(false);
+                    } else {
+                        openLiveTaskbarContextMenu();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void applyTaskbarAlignment(boolean center) {
+        if (ntLink == null || !ntLink.isConnected()) {
+            Toast.makeText(this, "Wait for Windows to finish loading first.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final String val = center ? "1" : "0";
+        Toast.makeText(this,
+                center ? "Centering taskbar icons..." : "Moving taskbar icons to the left...",
+                Toast.LENGTH_SHORT).show();
+        // Write real Windows 11 TaskbarAl registry key (HKCU\...\Explorer\Advanced\TaskbarAl)
+        ntLink.startProgram("--no-console\treg.exe\tadd\tHKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\t/v\tTaskbarAl\t/t\tREG_DWORD\t/d\t" + val + "\t/f");
+        // Restart only pntshell.exe after reg flush; kernel host.cpp automatically relaunches it & reads TaskbarAl
+        root.postDelayed(() -> {
+            if (ntLink != null && ntLink.isConnected()) {
+                ntLink.startProgram("--no-console\ttaskkill.exe\t/f\t/im\tpntshell.exe");
+            }
+        }, 500);
+        // Re-apply edge margin & theme once the relaunched taskbar is up
+        root.postDelayed(() -> {
+            if (ntLink != null && ntLink.isConnected()) {
+                ntLink.startProgram("pntshell.exe\tedge\t" + resolveEdgeMarginPx() + "\t" + displayPrefs.resolvedWindowsTheme(this));
+            }
+        }, 1800);
+    }
+
+    private void openLiveTaskbarContextMenu() {
+        // Right-click empty taskbar area near horizontal center (clear of bottom-right floating circles)
         final float scale = guestDpi / 96f;
-        final int edge = resolveEdgeMarginPx();
-        final int tx = Math.max(edge + 8, guestW - edge - Math.round(54f * scale));
+        final int tx = Math.max(120, guestW / 2);
         final int ty = Math.max(0, guestH - Math.max(12, Math.round(20f * scale)));
         root.postDelayed(() -> {
             if (ntLink != null) ntLink.pointer(tx, ty, 0);
@@ -659,7 +704,7 @@ public class DesktopHostActivity extends Activity {
         root.postDelayed(() -> {
             if (ntLink != null) {
                 ntLink.pointer(tx, ty, 0);
-                Toast.makeText(this, "Tap \"Icons in the middle\" to toggle Left / Center", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, "Tap \"Icons in the middle\" to toggle Center / Left", Toast.LENGTH_LONG).show();
             }
         }, 325);
     }

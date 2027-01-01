@@ -35,7 +35,7 @@ public class UpdateManagerActivity extends Activity {
                 Color.parseColor("#112645"), Color.parseColor("#0A1322"), Color.parseColor("#2A4978"));
         hero.addView(UiKit.badge(this, "CURRENT • v" + currentVersion, UiKit.OK));
         hero.addView(UiKit.spacer(this, 8));
-        hero.addView(UiKit.text(this, "PocketPCX v" + currentVersion + " (Build 24)", 20, Color.WHITE, true));
+        hero.addView(UiKit.text(this, "PocketPCX v" + currentVersion + " (Build 25)", 20, Color.WHITE, true));
         TextView status = UiKit.text(this,
                 "In-app update prompts with multi-version changelogs and direct HTTPS APK installation. Your Windows files stay untouched.",
                 12, Color.parseColor("#C2D1E8"), false);
@@ -126,12 +126,12 @@ public class UpdateManagerActivity extends Activity {
         body.addView(ghCard);
 
         LinearLayout notes = UiKit.card(this);
-        notes.addView(UiKit.text(this, "What's New in v6.4.1", 14, UiKit.TEXT, true));
+        notes.addView(UiKit.text(this, "What's New in v6.4.2", 14, UiKit.TEXT, true));
         notes.addView(UiKit.text(this,
-                "• In-PC Update Fix: updates now also re-check automatically when returning to a running PC (no need to stop/close the PC first) with a 2-minute cooldown\n" +
-                "• New System Update button right beside Help & Official Telegram on the Home screen\n" +
-                "• Direct In-App APK Downloads: automatically detects direct GitHub APK links in release notes so Update downloads and installs inside the app with zero browser searching\n" +
-                "• Includes all v6.4.0 features: Root & OmniShizuku Power Tools, Phantom Process Killer fix, and Taskbar Center shortcut",
+                "• REAL 1-Tap Taskbar Center / Left Toggle: ≡ → More Tools → Taskbar (and Display Settings) now writes Windows' TaskbarAl registry key directly via reg.exe and cleanly reloads the taskbar shell so icons move to the center immediately\n" +
+                "• Fixed Live Taskbar Menu position: now right-clicks empty center taskbar space (far away from bottom-right floating buttons)\n" +
+                "• Added complete OmniShizuku / Shizuku Setup Guide & FAQ right inside Root & Shizuku Tools\n" +
+                "• Includes all v6.4.1 features: in-PC update re-check, Home System Update button, and direct in-app APK downloads",
                 12, UiKit.MUTED, false));
         body.addView(notes);
     }
