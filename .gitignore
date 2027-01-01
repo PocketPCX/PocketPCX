@@ -1,0 +1,24 @@
+# Keystores & secrets (never commit!)
+*.jks
+*.keystore
+*.p12
+*.pk8
+*.key
+.env
+local.properties
+
+# Build intermediates & release outputs (uploaded to GitHub Releases)
+build-apk/
+build/
+.gradle/
+engine/pocketnt/build/
+*.apk
+*.tar.gz
+*.iml
+.idea/
+__pycache__/
+*.pyc
+
+# Large prebuilt Mode B QEMU binaries & firmware (hosted in GitHub Releases; built via scripts/build_qemu_android.sh)
+app/src/main/jniLibs/arm64-v8a/libqemu-*.so
+app/src/main/assets/firmware/

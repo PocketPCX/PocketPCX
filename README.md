@@ -1,0 +1,47 @@
+# PocketPCX (`com.pocketpcx.desktop`)
+
+**Version**: `6.1.2` (`versionCode=15`) | **ABI**: `arm64-v8a` | **License**: **GNU GPL v3.0-or-later** + Section 7 Additional Terms
+
+> **Open Source Attribution**: **Based on PocketNT, https://github.com/everettjf/PocketNT**
+> Copyright (c) everettjf and contributors. Licensed under GNU GPL v3.0 + Section 7 Additional Terms (`third_party/POCKETNT_ADDITIONAL_TERMS.md`).
+> PocketPCX is an independent project with its own name, icon, and application ID (`com.pocketpcx.desktop`), not affiliated with Microsoft, Google, or upstream PocketNT authors.
+
+A real, dual-engine PC environment inside an Android ARM64 APK (Android 8.0+ / API 26 min, Android 10+ recommended, no root required).
+
+- **Mode A (PocketPCX NT Engine, derived from PocketNT — GPL-3.0)**: User-mode NT kernel (`libpocketnt.so`) executing unmodified Windows 11 ARM64 programs natively on ARM64 CPUs, plus x64 & x86 via Microsoft Prism inside the user's own licensed Windows 11 ARM64 image, with Vulkan Direct3D 11 (`libpntgpu.so`), AAudio (`libpntsound.so`, modified with `POCKETPCX_SOUND_TAP` audio streaming socket), OpenGL ES 3.x (`libpntgl.so`), Vulkan ICD (`libpntvk.so`), and Windows guest shell/drivers (`pntshell.exe`, `pnt*.dll`).
+- **Mode B (QEMU Virtual PC, GPL-2.0 Isolated Subprocess)**: Full-system PC virtualization (`libqemu-system-aarch64.so` / `libqemu-system-x86_64.so` / `libqemu-img.so` bundled inside `nativeLibraryDir` for Android 10+ W^X compliance — fixes `error=13, Permission denied`) controlled over loopback QMP JSON and RFB 3.8 (VNC) live framebuffer sockets, with bundled SeaBIOS/VGA BIOS/OVMF/AAVMF firmware ROMs.
+- **Native Core (`libpocketpcx_core.so`, C++20 JNI)**: Real PE32/PE32+/ARM64/x64/x86/DOS analyzer with DLL import parsing, ISO9660/El Torito/UDF/WIM/ESD inspector, RAW/VHD/QCOW2 v3 virtual disk creator & inspector, FIPS 180-4 SHA-256 hasher, dynamic Vulkan hardware probe, and live `/proc` + thermal telemetry.
+
+## Download APK & Releases
+- **Latest APK (`v6.1.2` ARM64):** https://github.com/PocketPCX/PocketPCX/releases/latest
+- **Official Telegram Channel:** https://t.me/PocketPCX
+
+## Summary of Modifications in PocketPCX (GPL-3.0 Section 5(a) Notice)
+Modifications added on top of upstream PocketNT (`commit f63ca8e`, Dec 31, 2026):
+1. Independent branding, icon, splash screen, and package ID (`com.pocketpcx.desktop`).
+2. Mode B QEMU 9.2.0 ARM64 integration, built-in `nativeLibraryDir` bundling (fixes Android 10–16 W^X `error=13`), auto-extracted BIOS/UEFI firmware, and `QemuLauncher` / `VncClient` / `QmpClient` bridge.
+3. Unified `≡` menu (`s menu` socket bridge linking Windows taskbar `≡` and floating `≡`), redesigned boxed 3×3 `QuickControlDialog` with crisp Canvas vector icons, active glow badges, `More Tools` page, and adaptive **System / Dark / Light (White)** theme switch.
+4. `Arrow & Flashlight Studio` (`CursorRenderer` / `CursorStudioDialog`): 8 pointer styles (White, Black, Cyan, Gold, Red, Purple, Cross, Ring), size slider (`75%–220%`), radial flashlight spotlight halo (`5` colors, beam size & brightness), and tap click ripple.
+5. `v6.0` additions: On-Screen Game Controls Overlay (`WASD`/`Arrows`/`Hotkeys`), Custom Vulkan Driver Manager (ELF/Zip-Slip verified; honest daemon loader status), Quick Backup & Restore, Android Share Sheet (`Share to PocketPCX`), Clipboard History, Thermal Guard (`43°C`), expanded official ARM64 Windows apps (`+ VS Code`, `+ Python 3.13.1`, `+ SumatraPDF 3.5.2`), and configurable GitHub Releases Update Checker.
+6. Multi-threaded resumable HTTP Range downloader (`ResumableDownloader.java`), `Connect to TV` Wi-Fi thin-client server (`TvStreamServer.java`) + live audio tap socket in `engine/pocketnt/driver/sound/main.cpp`, C++20 native core (`native/`), File Explorer / ISO Manager / Disk Manager, Diagnostics, and ZIP / ELF / permission security hardening.
+
+> Zero fake Windows desktops. Zero copyrighted Microsoft binaries. Zero piracy or activation bypasses.
+
+## Quick Start (Build from Source)
+To build the APK with built-in Mode B QEMU 9.2.0, download `PocketPCX-QEMU-EnginePack-arm64-v9.2.0.zip` from [Releases](https://github.com/PocketPCX/PocketPCX/releases/latest) (or compile via `./scripts/build_qemu_android.sh`) and extract:
+- `qemu-system-x86_64` → `app/src/main/jniLibs/arm64-v8a/libqemu-system-x86_64.so`
+- `qemu-system-aarch64` → `app/src/main/jniLibs/arm64-v8a/libqemu-system-aarch64.so`
+- `qemu-img` → `app/src/main/jniLibs/arm64-v8a/libqemu-img.so`
+- `bios.bin`, `vgabios-stdvga.bin`, `OVMF_CODE.fd`, `QEMU_EFI.fd` → `app/src/main/assets/firmware/`
+
+```bash
+chmod +x scripts/*.sh
+./scripts/test_native.sh     # Runs C++20 host unit tests
+./scripts/test_java.sh       # Runs host JVM unit tests
+./scripts/test_qemu_pack.sh  # Verifies QEMU Engine Pack ZIP & launchers
+./scripts/build_apk.sh       # Produces signed ARM64 Debug & Release APKs
+```
+
+*(Note: For production distribution, supply your own private keystore via `POCKETPCX_KEYSTORE` and `POCKETPCX_KS_PASS` env vars — never commit keystores to Git.)*
+
+See [docs/LICENSES.md](docs/LICENSES.md), [third_party/POCKETNT_ADDITIONAL_TERMS.md](third_party/POCKETNT_ADDITIONAL_TERMS.md), [docs/ARCHITECTURE_ANALYSIS.md](docs/ARCHITECTURE_ANALYSIS.md), [docs/MODULES.md](docs/MODULES.md), [docs/BUILD.md](docs/BUILD.md), [docs/INSTALL.md](docs/INSTALL.md), and [docs/V5_TEST_REPORT.md](docs/V5_TEST_REPORT.md).
