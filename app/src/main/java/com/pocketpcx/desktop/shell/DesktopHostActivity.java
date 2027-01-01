@@ -1802,8 +1802,13 @@ public class DesktopHostActivity extends Activity {
                 pb.environment().put("POCKETNT_SCREEN_SIZE", guestW + "x" + guestH);
                 pb.environment().put("POCKETNT_PRIVATE_GROUP", "1");
                 pb.environment().put("POCKETNT_DPI", String.valueOf(guestDpi));
-                pb.environment().put("POCKETNT_LOG_LIMIT", "2000000");
+                pb.environment().put("POCKETNT_LOG_LIMIT",
+                        com.pocketpcx.desktop.oobe.WindowsOobePrefs.isLocalLogsEnabled(this) ? "2000000" : "250000");
                 pb.environment().put("POCKETNT_LOGTIME", "1");
+                String oobeTz = com.pocketpcx.desktop.oobe.WindowsOobePrefs.getTimezoneId(this);
+                String oobeKb = com.pocketpcx.desktop.oobe.WindowsOobePrefs.getKeyboardKlid(this);
+                if (oobeTz != null && !oobeTz.isEmpty()) pb.environment().put("TZ", oobeTz);
+                if (oobeKb != null && !oobeKb.isEmpty()) pb.environment().put("POCKETNT_KEYBOARD", oobeKb);
                 soundTapSockName = "pocketpcx.audio." + android.os.Process.myPid() + "." + System.nanoTime();
                 pb.environment().put("POCKETPCX_SOUND_TAP", soundTapSockName);
                 if (disableGpu) pb.environment().put("POCKETNT_GPU", "0");
@@ -2354,7 +2359,7 @@ public class DesktopHostActivity extends Activity {
     protected void onResume() {
         super.onResume();
         com.pocketpcx.desktop.updates.UpdateDialog.resumePendingInstallIfPermitted(this);
-        if (root != null) {
+        if (root != null && com.pocketpcx.desktop.oobe.WindowsOobePrefs.isAutoUpdateEnabled(this)) {
             root.postDelayed(() -> com.pocketpcx.desktop.updates.UpdateDialog.checkAndShowIfAvailable(
                     this, com.pocketpcx.desktop.updates.GitHubUpdateChecker.getInstalledVersion(this), false), 1200);
         }

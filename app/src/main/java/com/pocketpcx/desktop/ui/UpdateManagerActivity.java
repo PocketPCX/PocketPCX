@@ -35,7 +35,7 @@ public class UpdateManagerActivity extends Activity {
                 Color.parseColor("#112645"), Color.parseColor("#0A1322"), Color.parseColor("#2A4978"));
         hero.addView(UiKit.badge(this, "CURRENT • v" + currentVersion, UiKit.OK));
         hero.addView(UiKit.spacer(this, 8));
-        hero.addView(UiKit.text(this, "PocketPCX v" + currentVersion + " (Build 27)", 20, Color.WHITE, true));
+        hero.addView(UiKit.text(this, "PocketPCX v" + currentVersion + " (Build 28)", 20, Color.WHITE, true));
         TextView status = UiKit.text(this,
                 "In-app update prompts with multi-version changelogs and direct HTTPS APK installation. Your Windows files stay untouched.",
                 12, Color.parseColor("#C2D1E8"), false);
@@ -126,12 +126,14 @@ public class UpdateManagerActivity extends Activity {
         body.addView(ghCard);
 
         LinearLayout notes = UiKit.card(this);
-        notes.addView(UiKit.text(this, "What's New in v6.4.4", 14, UiKit.TEXT, true));
+        notes.addView(UiKit.text(this, "What's New in v6.4.5", 14, UiKit.TEXT, true));
         notes.addView(UiKit.text(this,
-                "• New Kali Linux 2026.4 ARM64 (NetInst, 583 MB) card inside OS Download Hub: official cdimage.kali.org direct resumable download with verified SHA-256 and full isolated Linux root (sudo su) inside Mode B (QEMU)\n" +
-                "• Fixed ISO Manager Mode B Architecture Auto-Switch: now recommends ARM64 (aarch64 + UEFI AAVMF) vs x86_64 (SeaBIOS / UEFI OVMF) automatically when booting an ISO\n" +
-                "• Added Unmount ISO from Mode B option so installed Linux/Windows VMs boot straight from the QCOW2 virtual disk\n" +
-                "• Includes all v6.4.3 / v6.4.2 features: Safe Storage Cleaner, 1-tap Taskbar Center / Left toggle, OmniShizuku/Shizuku FAQ, and direct in-app updates",
+                "• New Windows 11-inspired First-Time Setup (OOBE) wizard with smooth transitions, Dark & Light theme toggle, responsive portrait/landscape layout, and Setup Status pill\n" +
+                "• Real Region / Timezone (TZ) and Keyboard Layout (POCKETNT_KEYBOARD KLID) selection applied directly to Mode A Windows\n" +
+                "• Genuine Microsoft Account routing (Mode B QEMU): zero fake login screens and zero password interception — sign in inside real Windows 11 OOBE inside the VM\n" +
+                "• New Windows Account & Setup Inspector showing actual C:\\Users\\* folders, sizes, and persistence status\n" +
+                "• Real Privacy toggles honored by PocketPCX (auto-update checks, local logs, local clipboard history; telemetry/credential logging locked OFF)\n" +
+                "• Preserves all v6.4.4 features: Kali Linux 2026.4 ARM64, Mode B arch auto-switch, Unmount ISO, Storage Cleaner, Taskbar Center, and OmniShizuku/Shizuku FAQ",
                 12, UiKit.MUTED, false));
         body.addView(notes);
     }

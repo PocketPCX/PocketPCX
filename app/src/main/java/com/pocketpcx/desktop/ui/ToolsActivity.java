@@ -37,6 +37,8 @@ public class ToolsActivity extends Activity {
         body.addView(UiKit.sectionHeader(this, "Power & Host Control"));
         addRow("Root & Shizuku", "OmniShizuku & ADB Fix", "◈", "#2C2454", () -> open(ShizukuPowerActivity.class),
                "Storage Cleaner", "Free Space Safely", "⌧", "#163829", () -> open(StorageCleanerActivity.class));
+        addRow("Account & Setup", "OOBE & C:\\Users Profile", "👤", "#13325A", () -> open(com.pocketpcx.desktop.oobe.WindowsProfileActivity.class),
+               "First-Time OOBE", "Win11 Setup Wizard", "✦", "#1B2E4B", () -> open(com.pocketpcx.desktop.oobe.WindowsOobeActivity.class));
     }
 
     private void open(Class<?> cls) {

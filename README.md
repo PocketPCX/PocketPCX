@@ -1,6 +1,6 @@
 # PocketPCX (`com.pocketpcx.desktop`)
 
-**Version**: `6.4.4` (`versionCode=27`) | **ABI**: `arm64-v8a` | **License**: **GNU GPL v3.0-or-later** + Section 7 Additional Terms
+**Version**: `6.4.5` (`versionCode=28`) | **ABI**: `arm64-v8a` | **License**: **GNU GPL v3.0-or-later** + Section 7 Additional Terms
 
 > **Open Source Attribution**: **Based on PocketNT, https://github.com/everettjf/PocketNT**
 > Copyright (c) everettjf and contributors. Licensed under GNU GPL v3.0 + Section 7 Additional Terms (`third_party/POCKETNT_ADDITIONAL_TERMS.md`).
@@ -13,19 +13,20 @@ A real, dual-engine PC environment inside an Android ARM64 APK (Android 8.0+ / A
 - **Native Core (`libpocketpcx_core.so`, C++20 JNI)**: Real PE32/PE32+/ARM64/x64/x86/DOS analyzer with DLL import parsing, ISO9660/El Torito/UDF/WIM/ESD inspector, RAW/VHD/QCOW2 v3 virtual disk creator & inspector, FIPS 180-4 SHA-256 hasher, dynamic Vulkan hardware probe, and live `/proc` + thermal telemetry.
 
 ## Download Latest APK (1 Tap)
-- **Download `PocketPCX v6.4.4` ARM64:** https://github.com/PocketPCX/PocketPCX/raw/releases/v6.4.4/PocketPCX-v6.4.4-release-arm64.apk
+- **Download `PocketPCX v6.4.5` ARM64:** https://github.com/PocketPCX/PocketPCX/raw/releases/v6.4.5/PocketPCX-v6.4.5-release-arm64.apk
 - **All Releases:** https://github.com/PocketPCX/PocketPCX/releases/latest
 - **Official Telegram Channel:** https://t.me/PocketPCX
 
 ## Summary of Modifications in PocketPCX (GPL-3.0 Section 5(a) Notice)
 Modifications added on top of upstream PocketNT (`commit f63ca8e`, Dec 31, 2026):
 1. Independent branding, icon, splash screen, and package ID (`com.pocketpcx.desktop`).
-2. **Root & OmniShizuku Power Tools (`v6.4.0`)**: dedicated `ShizukuPowerActivity` with live Android `su`, `OmniShizuku`, `Shizuku`, `Shizuku+`, and Wireless Debugging detection; Android 12–16 Phantom Process Killer fix commands (+ confirmation-gated root apply when rooted); honest Mode A vs Mode B root/admin guide.
-3. **Improved Taskbar Center & In-Desktop Updates (`v6.4.0`)**: reliable timed right-click (`Part::Clock`) opening Windows' **Icons in the middle** menu from both `≡ → More Tools → Taskbar` and Display Settings; `Updates` & `Root Tools` tiles inside `≡ → More Tools`; fixed update check caching so updates appear reliably inside Windows desktop too.
-4. **In-App Auto-Update Dialog (`v6.3.0`)**: sleek dark rounded modal popping over the desktop/home when a newer GitHub Release is published, with formatted multi-version scrollable changelog, `Skip this version` / `Later` / `Update` actions, HTTPS APK download with progress bar & ZIP/APK magic verification, and safe `UpdateApkProvider` Android PackageInstaller handoff.
-5. **Minimal Home Dashboard & Tools Hub (`v6.2.0`)**: Hero card + clean 2×2 grid (`Virtual PC`, `File Manager`, `Tools & Advanced`, `Settings`), with all power-user modules cleanly organized inside `ToolsActivity`.
-6. Mode B QEMU 9.2.0 ARM64 integration, built-in `nativeLibraryDir` bundling (fixes Android 10–16 W^X `error=13`), auto-extracted BIOS/UEFI firmware + `keymaps/en-us`, `QemuLauncher` / `VncClient` / `QmpClient` retry loops, and `isValidDiskFile()` guard.
-7. Unified `≡` menu (`s menu` socket bridge linking Windows taskbar `≡` and floating `≡`), redesigned boxed 3×3 `QuickControlDialog` with crisp Canvas vector icons, active glow badges, `More Tools` page, and adaptive **System / Dark / Light (White)** theme switch.
+2. **Windows 11 First-Time Setup (OOBE) & Profile Inspector (`v6.4.5`)**: `WindowsOobeActivity`, `WindowsOobePrefs`, and `WindowsProfileActivity` with real Region/TZ (`TZ`) and Keyboard (`POCKETNT_KEYBOARD` KLID) injection into Mode A, genuine Mode B Microsoft Account routing (zero fake logins or credential collection), real `C:\Users\*` folder inspection, and privacy toggles honored by `ClipboardHistory`, `DesktopHostActivity`, and `HomeActivity`.
+3. **Root & OmniShizuku Power Tools (`v6.4.0`)**: dedicated `ShizukuPowerActivity` with live Android `su`, `OmniShizuku`, `Shizuku`, `Shizuku+`, and Wireless Debugging detection; Android 12–16 Phantom Process Killer fix commands (+ confirmation-gated root apply when rooted); honest Mode A vs Mode B root/admin guide.
+4. **Improved Taskbar Center & In-Desktop Updates (`v6.4.0`)**: reliable timed right-click (`Part::Clock`) opening Windows' **Icons in the middle** menu from both `≡ → More Tools → Taskbar` and Display Settings; `Updates` & `Root Tools` tiles inside `≡ → More Tools`; fixed update check caching so updates appear reliably inside Windows desktop too.
+5. **In-App Auto-Update Dialog (`v6.3.0`)**: sleek dark rounded modal popping over the desktop/home when a newer GitHub Release is published, with formatted multi-version scrollable changelog, `Skip this version` / `Later` / `Update` actions, HTTPS APK download with progress bar & ZIP/APK magic verification, and safe `UpdateApkProvider` Android PackageInstaller handoff.
+6. **Minimal Home Dashboard & Tools Hub (`v6.2.0`)**: Hero card + clean 2×2 grid (`Virtual PC`, `File Manager`, `Tools & Advanced`, `Settings`), with all power-user modules cleanly organized inside `ToolsActivity`.
+7. Mode B QEMU 9.2.0 ARM64 integration, built-in `nativeLibraryDir` bundling (fixes Android 10–16 W^X `error=13`), auto-extracted BIOS/UEFI firmware + `keymaps/en-us`, `QemuLauncher` / `VncClient` / `QmpClient` retry loops, and `isValidDiskFile()` guard.
+8. Unified `≡` menu (`s menu` socket bridge linking Windows taskbar `≡` and floating `≡`), redesigned boxed 3×3 `QuickControlDialog` with crisp Canvas vector icons, active glow badges, `More Tools` page, and adaptive **System / Dark / Light (White)** theme switch.
 8. `Arrow & Flashlight Studio` (`CursorRenderer` / `CursorStudioDialog`): 8 pointer styles, size slider (`75%–220%`), radial flashlight spotlight halo, and tap click ripple.
 9. `v6.0` additions: On-Screen Game Controls Overlay, Custom Vulkan Driver Manager, Quick Backup & Restore, Android Share Sheet, Clipboard History, opt-in Thermal Alert (`70°C`, no auto-resize), expanded official ARM64 Windows apps, and configurable GitHub Releases Update Checker.
 10. Multi-threaded resumable HTTP Range downloader (`ResumableDownloader.java`), `Connect to TV` Wi-Fi thin-client server (`TvStreamServer.java`) + live audio tap socket in `engine/pocketnt/driver/sound/main.cpp`, C++20 native core (`native/`), File Explorer / ISO Manager / Disk Manager, Diagnostics, and ZIP / ELF / permission security hardening.

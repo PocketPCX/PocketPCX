@@ -757,21 +757,26 @@ public class OsDownloadHubActivity extends Activity {
                                 installToggleBtn.setEnabled(true);
                                 installToggleBtn.setText("Start PC");
 
+                                com.pocketpcx.desktop.oobe.WindowsOobePrefs.markFreshInstallPending(OsDownloadHubActivity.this);
+                                final Intent next = new Intent(OsDownloadHubActivity.this, com.pocketpcx.desktop.oobe.WindowsOobeActivity.class);
+                                next.putExtra("fresh_install", true);
+                                next.putExtra("launch_mode", "MODE_A_POCKETNT");
+
                                 long installerSize = file.exists() ? file.length() : 0L;
                                 if (installerSize > 500_000_000L) {
                                     new AlertDialog.Builder(OsDownloadHubActivity.this)
                                             .setTitle("Windows Installed!")
                                             .setMessage("Delete " + file.getName() + " (" + UiKit.formatBytes(installerSize)
                                                     + ") to free phone storage?\n\nYou don't need it anymore to run Windows.")
-                                            .setPositiveButton("Free " + UiKit.formatBytes(installerSize) + " & Start PC", (d, w) -> {
+                                            .setPositiveButton("Free " + UiKit.formatBytes(installerSize) + " & Continue", (d, w) -> {
                                                 file.delete();
-                                                startActivity(new Intent(OsDownloadHubActivity.this, DesktopHostActivity.class));
+                                                startActivity(next);
                                             })
-                                            .setNegativeButton("Keep & Start PC", (d, w) ->
-                                                    startActivity(new Intent(OsDownloadHubActivity.this, DesktopHostActivity.class)))
+                                            .setNegativeButton("Keep & Continue", (d, w) ->
+                                                    startActivity(next))
                                             .show();
                                 } else {
-                                    startActivity(new Intent(OsDownloadHubActivity.this, DesktopHostActivity.class));
+                                    startActivity(next);
                                 }
                             });
                         }

@@ -199,8 +199,12 @@ public class SetupWizardActivity extends Activity {
                             runOnUiThread(() -> {
                                 progressBar.setIndeterminate(false);
                                 progressBar.setProgress(100);
-                                statusView.setText("DONE — Starting PC...");
-                                startActivity(new Intent(SetupWizardActivity.this, DesktopHostActivity.class));
+                                statusView.setText("DONE — Opening Windows Setup...");
+                                com.pocketpcx.desktop.oobe.WindowsOobePrefs.markFreshInstallPending(SetupWizardActivity.this);
+                                Intent oobe = new Intent(SetupWizardActivity.this, com.pocketpcx.desktop.oobe.WindowsOobeActivity.class);
+                                oobe.putExtra("fresh_install", true);
+                                oobe.putExtra("launch_mode", "MODE_A_POCKETNT");
+                                startActivity(oobe);
                                 finish();
                             });
                         }

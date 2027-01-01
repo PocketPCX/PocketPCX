@@ -44,8 +44,10 @@ public class HomeActivity extends Activity {
         super.onCreate(savedInstanceState);
         render();
         handleIncomingShare(getIntent());
-        body.postDelayed(() -> UpdateDialog.checkAndShowIfAvailable(
-                this, GitHubUpdateChecker.getInstalledVersion(this), false), 1500);
+        if (com.pocketpcx.desktop.oobe.WindowsOobePrefs.isAutoUpdateEnabled(this)) {
+            body.postDelayed(() -> UpdateDialog.checkAndShowIfAvailable(
+                    this, GitHubUpdateChecker.getInstalledVersion(this), false), 1500);
+        }
     }
 
     @Override
@@ -93,7 +95,7 @@ public class HomeActivity extends Activity {
         render();
         DownloadForegroundService.setUiListener(s -> runOnUiThread(() -> updateDlBanner(s)));
         UpdateDialog.resumePendingInstallIfPermitted(this);
-        if (body != null) {
+        if (body != null && com.pocketpcx.desktop.oobe.WindowsOobePrefs.isAutoUpdateEnabled(this)) {
             body.postDelayed(() -> UpdateDialog.checkAndShowIfAvailable(
                     this, GitHubUpdateChecker.getInstalledVersion(this), false), 900);
         }
@@ -214,6 +216,15 @@ public class HomeActivity extends Activity {
     private void launchMode(String mode, boolean ready) {
         if ("MODE_A_POCKETNT".equals(mode) && !ready) {
             open(OsDownloadHubActivity.class);
+            return;
+        }
+        if ("MODE_A_POCKETNT".equals(mode)
+                && ready
+                && com.pocketpcx.desktop.oobe.WindowsOobePrefs.shouldShowForFreshLaunch(this)) {
+            Intent oobe = new Intent(this, com.pocketpcx.desktop.oobe.WindowsOobeActivity.class);
+            oobe.putExtra("fresh_install", true);
+            oobe.putExtra("launch_mode", mode);
+            startActivity(oobe);
             return;
         }
         List<VmProfile> all = VmProfile.loadAll(this);

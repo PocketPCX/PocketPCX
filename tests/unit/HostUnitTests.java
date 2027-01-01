@@ -187,6 +187,51 @@ public final class HostUnitTests {
             server.join(2000);
         }
 
+        // 6. Windows OOBE security & profile scan invariants
+        {
+            java.nio.file.Path oobePrefsPath = java.nio.file.Paths.get(
+                    "app/src/main/java/com/pocketpcx/desktop/oobe/WindowsOobePrefs.java");
+            java.nio.file.Path oobeActPath = java.nio.file.Paths.get(
+                    "app/src/main/java/com/pocketpcx/desktop/oobe/WindowsOobeActivity.java");
+            String prefsSrc = java.nio.file.Files.readString(oobePrefsPath);
+            String actSrc = java.nio.file.Files.readString(oobeActPath);
+            check("OOBE prefs has zero password KEY_ constants",
+                    !prefsSrc.contains("KEY_PASSWORD") && !prefsSrc.contains("KEY_EMAIL") && !prefsSrc.contains("KEY_TOKEN"));
+            check("OOBE activity has no password input field",
+                    !actSrc.contains("TYPE_TEXT_VARIATION_PASSWORD") && !actSrc.contains("TYPE_NUMBER_VARIATION_PASSWORD"));
+            check("OOBE passes real TZ and KLID env keys",
+                    prefsSrc.contains("Asia/Kolkata") && prefsSrc.contains("00004009") && prefsSrc.contains("00000409"));
+
+            // Synthetic C:\Users filter check (skips Default/Public/All Users, detects user)
+            File fakeRootfs = new File(tmpDir, "fake_rootfs");
+            new File(fakeRootfs, "Users/Default").mkdirs();
+            new File(fakeRootfs, "Users/Public").mkdirs();
+            new File(fakeRootfs, "Users/All Users").mkdirs();
+            File userDir = new File(fakeRootfs, "Users/user/Desktop");
+            userDir.mkdirs();
+            File[] kids = new File(fakeRootfs, "Users").listFiles();
+            int foundUsers = 0;
+            String foundName = "";
+            java.util.Set<String> sysDirs = new java.util.HashSet<>(
+                    java.util.Arrays.asList("default", "default user", "all users", "public", "defaultapppool"));
+            if (kids != null) {
+                for (File k : kids) {
+                    if (k.isDirectory() && !sysDirs.contains(k.getName().toLowerCase(java.util.Locale.US))) {
+                        foundUsers++;
+                        foundName = k.getName();
+                    }
+                }
+            }
+            check("C:\\Users filter finds only real user folder", foundUsers == 1 && "user".equals(foundName));
+            userDir.delete();
+            new File(fakeRootfs, "Users/user").delete();
+            new File(fakeRootfs, "Users/All Users").delete();
+            new File(fakeRootfs, "Users/Public").delete();
+            new File(fakeRootfs, "Users/Default").delete();
+            new File(fakeRootfs, "Users").delete();
+            fakeRootfs.delete();
+        }
+
         // Cleanup
         fakeQemu.delete();
         x64Elf.delete();

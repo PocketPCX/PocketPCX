@@ -29,6 +29,7 @@ public final class ClipboardHistory {
     }
 
     public static void add(Context ctx, String text) {
+        if (!com.pocketpcx.desktop.oobe.WindowsOobePrefs.isClipboardHistoryEnabled(ctx)) return;
         if (text == null) return;
         String t = text.trim();
         if (t.isEmpty()) return;
