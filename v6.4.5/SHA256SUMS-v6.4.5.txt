@@ -1,0 +1,3 @@
+ec6b9dc5aca1429e24d55416602ada19338c42b4c81044470dc5fd47a0165dba  PocketPCX-v6.4.5-release-arm64.apk
+04c90a6b8043aac13acf425ada1fb12179eef6d4b0bda439e40178f03a4c1a5c  PocketPCX-v6.4.5-debug-arm64.apk
+b2dd432a012d2037be5f7de5c5bf3c20ab21aa2ccff2487b5da90628612bdc55  PocketPCX-v6.4.5-source-GPL3.tar.gz
