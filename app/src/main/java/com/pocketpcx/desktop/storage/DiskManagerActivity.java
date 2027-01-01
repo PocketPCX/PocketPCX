@@ -145,6 +145,12 @@ public class DiskManagerActivity extends Activity {
         new AlertDialog.Builder(this).setTitle(f.getName())
                 .setItems(opts, (d, i) -> {
                     if (i == 0) {
+                        if (!com.pocketpcx.desktop.qemu.QemuLauncher.isValidDiskFile(f.getAbsolutePath())) {
+                            Toast.makeText(this,
+                                    "Not a virtual disk! Only .qcow2, .raw, .img, .vhd, or .vhdx files can be attached.",
+                                    Toast.LENGTH_LONG).show();
+                            return;
+                        }
                         List<VmProfile> all = VmProfile.loadAll(this);
                         for (VmProfile p : all) {
                             if ("MODE_B_QEMU".equals(p.engineMode)) {

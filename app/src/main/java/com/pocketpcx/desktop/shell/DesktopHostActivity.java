@@ -1769,7 +1769,10 @@ public class DesktopHostActivity extends Activity {
         appendLog("[Mode B] " + QemuLauncher.summarize(this, profile));
         appendLog("[Mode B] Note: Software TCG emulation is slower than Mode A. Use Mode A for Windows 11 ARM64 apps; Mode B for Linux/FreeDOS/x86 ISOs.");
         boolean hasIso = profile.isoPath != null && !profile.isoPath.isEmpty() && new File(profile.isoPath).isFile();
-        boolean hasDisk = profile.diskPath != null && !profile.diskPath.isEmpty() && new File(profile.diskPath).isFile();
+        boolean hasDisk = QemuLauncher.isValidDiskFile(profile.diskPath);
+        if (profile.diskPath != null && !profile.diskPath.trim().isEmpty() && !hasDisk) {
+            appendLog("[Mode B] Ignoring invalid disk file (" + new File(profile.diskPath).getName() + ") — only .qcow2/.raw/.img/.vhd/.vhdx disks are valid.");
+        }
         if (!hasIso && !hasDisk) {
             appendLog("[Mode B] No ISO or disk attached — booting SeaBIOS / UEFI screen.");
         }

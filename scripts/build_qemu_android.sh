@@ -322,6 +322,10 @@ for rom in bios.bin bios-256k.bin vgabios.bin vgabios-stdvga.bin vgabios-ramfb.b
            kvmvapic.bin linuxboot_dma.bin multiboot_dma.bin; do
   [[ -f "$PCB/$rom" ]] && cp "$PCB/$rom" "$PACK_STAGE/$rom"
 done
+if [[ -f "$PCB/keymaps/en-us" ]]; then
+  mkdir -p "$PACK_STAGE/keymaps"
+  cp "$PCB/keymaps/en-us" "$PACK_STAGE/keymaps/en-us"
+fi
 
 cat > "$PACK_STAGE/README-ENGINE-PACK.txt" <<EOF
 PocketPCX v5.0 Mode B — Android ARM64 QEMU ${QEMU_VER} Engine Pack

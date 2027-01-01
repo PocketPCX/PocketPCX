@@ -26,8 +26,18 @@ public final class QemuLauncher {
             "efi-e1000.rom", "efi-e1000e.rom", "efi-virtio.rom",
             "pxe-e1000.rom", "pxe-virtio.rom",
             "kvmvapic.bin", "linuxboot_dma.bin", "multiboot_dma.bin",
-            "OVMF_CODE.fd", "QEMU_EFI.fd"
+            "OVMF_CODE.fd", "QEMU_EFI.fd",
+            "keymaps/en-us"
     };
+
+    public static boolean isValidDiskFile(String path) {
+        if (path == null || path.trim().isEmpty()) return false;
+        File f = new File(path);
+        if (!f.isFile()) return false;
+        String lower = path.toLowerCase(Locale.US);
+        return lower.endsWith(".qcow2") || lower.endsWith(".raw")
+                || lower.endsWith(".img") || lower.endsWith(".vhd") || lower.endsWith(".vhdx");
+    }
 
     private QemuLauncher() {}
 
@@ -86,7 +96,7 @@ public final class QemuLauncher {
         cmd.add("-audiodev");
         cmd.add("none,id=snd0");
 
-        boolean hasDisk = p.diskPath != null && !p.diskPath.isEmpty() && new File(p.diskPath).isFile();
+        boolean hasDisk = isValidDiskFile(p.diskPath);
         boolean hasIso = p.isoPath != null && !p.isoPath.isEmpty() && new File(p.isoPath).isFile()
                 && p.isoPath.toLowerCase(Locale.US).endsWith(".iso");
 
@@ -161,21 +171,25 @@ public final class QemuLauncher {
         int safeRam = VmProfile.clampSafeRam(ctx, p.ramMb);
         int cores = safeTcgCores(p.cpuCores);
         boolean hasIso = p.isoPath != null && !p.isoPath.isEmpty() && new File(p.isoPath).isFile();
-        boolean hasDisk = p.diskPath != null && !p.diskPath.isEmpty() && new File(p.diskPath).isFile();
+        boolean hasDisk = isValidDiskFile(p.diskPath);
+        String diskLabel = hasDisk ? new File(p.diskPath).getName()
+                : (p.diskPath != null && !p.diskPath.isEmpty() ? "ignored-invalid(" + new File(p.diskPath).getName() + ")" : "none");
         return "arch=" + p.guestArch + " • RAM=" + safeRam + "MB • vCPU=" + cores
                 + " • fw=" + p.firmware
                 + " • iso=" + (hasIso ? new File(p.isoPath).getName() : "none")
-                + " • disk=" + (hasDisk ? new File(p.diskPath).getName() : "none");
+                + " • disk=" + diskLabel;
     }
 
-    /** Ensures bundled BIOS/UEFI firmware and option ROMs are extracted from APK assets before boot. */
+    /** Ensures bundled BIOS/UEFI firmware, option ROMs, and keymaps are extracted from APK assets before boot. */
     public static void ensureBundledFirmware(Context ctx) {
         File fwDir = SandboxPaths.firmwareDir(ctx);
         byte[] buf = new byte[65536];
         for (String name : BUNDLED_FIRMWARE) {
             File target = new File(fwDir, name);
             if (target.isFile() && target.length() >= 512L) continue;
-            File tmp = new File(fwDir, name + ".tmp");
+            File parent = target.getParentFile();
+            if (parent != null && !parent.exists()) parent.mkdirs();
+            File tmp = new File(parent != null ? parent : fwDir, target.getName() + ".tmp");
             try (InputStream in = ctx.getAssets().open("firmware/" + name);
                  FileOutputStream out = new FileOutputStream(tmp)) {
                 int n;

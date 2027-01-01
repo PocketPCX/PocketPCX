@@ -16,7 +16,7 @@ import com.pocketpcx.desktop.updates.GitHubUpdateChecker;
 
 /** Update Manager with real configurable GitHub Releases checker + official Telegram channel link. */
 public class UpdateManagerActivity extends Activity {
-    private static final String CURRENT_VERSION = "6.1.3";
+    private static final String CURRENT_VERSION = "6.1.4";
     private TextView checkStatus;
 
     @Override
@@ -28,7 +28,7 @@ public class UpdateManagerActivity extends Activity {
                 Color.parseColor("#112645"), Color.parseColor("#0A1322"), Color.parseColor("#2A4978"));
         hero.addView(UiKit.badge(this, "CURRENT • v" + CURRENT_VERSION, UiKit.OK));
         hero.addView(UiKit.spacer(this, 8));
-        hero.addView(UiKit.text(this, "PocketPCX v" + CURRENT_VERSION + " (Build 16)", 20, Color.WHITE, true));
+        hero.addView(UiKit.text(this, "PocketPCX v" + CURRENT_VERSION + " (Build 17)", 20, Color.WHITE, true));
         TextView status = UiKit.text(this, "Verified official updates only. Virtual disks & Windows files are never replaced.", 12, Color.parseColor("#C2D1E8"), false);
         hero.addView(status);
 
@@ -91,14 +91,12 @@ public class UpdateManagerActivity extends Activity {
         body.addView(ghCard);
 
         LinearLayout notes = UiKit.card(this);
-        notes.addView(UiKit.text(this, "What's New in v6.1.3", 14, UiKit.TEXT, true));
+        notes.addView(UiKit.text(this, "What's New in v6.1.4", 14, UiKit.TEXT, true));
         notes.addView(UiKit.text(this,
-                "• Bundled ALL missing QEMU option ROMs (efi-e1000, efi-virtio, pxe-*, vgabios-ramfb, kvmvapic, linuxboot_dma, bios-256k)\n" +
-                "• Added automatic retry loops for both QMP & VNC/RFB (no more instant ECONNREFUSED on slow boots)\n" +
-                "• Added RFB DesktopSize (-223) dynamic resolution support + aspect-ratio preserving display\n" +
-                "• Live QEMU log tailing & clear exit code diagnostics right on screen (143/137/139/1)\n" +
-                "• Faster TCG x86_64 profile (smm=off, qemu64+SSE4.2, capped 4 vCPUs) + single-thread input executor\n" +
-                "• GitHub Update Checker now defaults to PocketPCX/PocketPCX out of the box",
+                "• Fixed QEMU 'could not read keymap file: en-us' (bundled keymaps/en-us in assets/firmware/)\n" +
+                "• Added virtual disk validation guard (ignores/blocks non-disk files like .zip)\n" +
+                "• Only .qcow2, .raw, .img, .vhd, and .vhdx files can be attached as Mode B virtual disks\n" +
+                "• Includes all v6.1.3 fixes: 15 BIOS/UEFI/option ROMs, QMP/VNC retry, DesktopSize resize, live logs & default GitHub updater",
                 12, UiKit.MUTED, false));
         body.addView(notes);
     }
