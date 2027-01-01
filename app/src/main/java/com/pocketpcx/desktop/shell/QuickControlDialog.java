@@ -51,6 +51,7 @@ public final class QuickControlDialog {
     public static final int ICON_HOME = 18;
     public static final int ICON_STOP = 19;
     public static final int ICON_THEME = 20;
+    public static final int ICON_TASKBAR = 21;
 
     public static final class TileItem {
         public final String label;
@@ -637,6 +638,15 @@ public final class QuickControlDialog {
                     c.drawCircle(12 * s, 12 * s, 7.5f * s, p);
                     rf.set(4.5f * s, 4.5f * s, 19.5f * s, 19.5f * s);
                     c.drawArc(rf, 90, 180, true, pf);
+                    break;
+                case ICON_TASKBAR:
+                    // Crisp display frame + bottom taskbar with centered icons
+                    rf.set(3.5f * s, 5 * s, 20.5f * s, 19 * s);
+                    c.drawRoundRect(rf, 2.2f * s, 2.2f * s, p);
+                    c.drawLine(3.5f * s, 14.2f * s, 20.5f * s, 14.2f * s, p);
+                    c.drawCircle(9.2f * s, 16.6f * s, 0.9f * s, pf);
+                    c.drawCircle(12.0f * s, 16.6f * s, 0.9f * s, pf);
+                    c.drawCircle(14.8f * s, 16.6f * s, 0.9f * s, pf);
                     break;
                 default:
                     c.drawCircle(12 * s, 12 * s, 5 * s, p);

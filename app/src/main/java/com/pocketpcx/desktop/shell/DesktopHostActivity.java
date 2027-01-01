@@ -608,6 +608,9 @@ public class DesktopHostActivity extends Activity {
                 "Theme", themeBadge, QuickControlDialog.ICON_THEME,
                 0xFF475569, 0xFF94A3B8, !"follow".equals(displayPrefs.theme), true, this::showThemePickerDialog));
         more.add(new QuickControlDialog.TileItem(
+                "Taskbar", "CENTER", QuickControlDialog.ICON_TASKBAR,
+                0xFF0E7490, 0xFF22D3EE, false, !modeB, this::openTaskbarAlignMenu));
+        more.add(new QuickControlDialog.TileItem(
                 "Restart PC", null, QuickControlDialog.ICON_RESTART,
                 0xFFB45309, 0xFFFBBF24, false, true, this::triggerReset));
         more.add(new QuickControlDialog.TileItem(
@@ -627,6 +630,24 @@ public class DesktopHostActivity extends Activity {
         quickMenuDialog.setOnDismissListener(d -> {
             if (quickMenuDialog == d) quickMenuDialog = null;
         });
+    }
+
+    private void openTaskbarAlignMenu() {
+        if (modeB || ntLink == null) {
+            Toast.makeText(this, "Available in Mode A Windows desktop.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // Right-click Part::Clock on the bottom taskbar (always triggers taskbar menu in taskbar.cpp)
+        final float scale = guestDpi / 96f;
+        final int edge = resolveEdgeMarginPx();
+        final int tx = Math.max(edge + 8, guestW - edge - Math.round(54f * scale));
+        final int ty = Math.max(0, guestH - Math.max(12, Math.round(20f * scale)));
+        root.postDelayed(() -> {
+            if (ntLink != null) {
+                ntLink.click(tx, ty, 2);
+                Toast.makeText(this, "Tap \"Icons in the middle\" to toggle Left / Center", Toast.LENGTH_LONG).show();
+            }
+        }, 160);
     }
 
     private void showThemePickerDialog() {

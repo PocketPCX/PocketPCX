@@ -35,7 +35,7 @@ public final class GitHubUpdateChecker {
     private static final Pattern REPO_PAT = Pattern.compile("^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$");
 
     public static final String DEFAULT_REPO = "PocketPCX/PocketPCX";
-    public static final String FALLBACK_VERSION = "6.3.1";
+    public static final String FALLBACK_VERSION = "6.3.2";
 
     private static volatile boolean dismissedThisSession = false;
     private static volatile boolean autoCheckStartedThisSession = false;

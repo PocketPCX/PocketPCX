@@ -35,7 +35,7 @@ public class UpdateManagerActivity extends Activity {
                 Color.parseColor("#112645"), Color.parseColor("#0A1322"), Color.parseColor("#2A4978"));
         hero.addView(UiKit.badge(this, "CURRENT • v" + currentVersion, UiKit.OK));
         hero.addView(UiKit.spacer(this, 8));
-        hero.addView(UiKit.text(this, "PocketPCX v" + currentVersion + " (Build 21)", 20, Color.WHITE, true));
+        hero.addView(UiKit.text(this, "PocketPCX v" + currentVersion + " (Build 22)", 20, Color.WHITE, true));
         TextView status = UiKit.text(this,
                 "In-app update prompts with multi-version changelogs and direct HTTPS APK installation. Your Windows files stay untouched.",
                 12, Color.parseColor("#C2D1E8"), false);
@@ -126,12 +126,11 @@ public class UpdateManagerActivity extends Activity {
         body.addView(ghCard);
 
         LinearLayout notes = UiKit.card(this);
-        notes.addView(UiKit.text(this, "What's New in v6.3.1", 14, UiKit.TEXT, true));
+        notes.addView(UiKit.text(this, "What's New in v6.3.2", 14, UiKit.TEXT, true));
         notes.addView(UiKit.text(this,
-                "• Fixed Engine Manager for Android 16 (SELinux W^X): shows BUILT-IN status and hides the obsolete external v6.0.0 QEMU Pack download button\n" +
-                "• Repair now automatically cleans stale legacy /files/qemu_engine/ files left over after upgrading from v6.0.0\n" +
-                "• Updated Mode B Setup Guide for built-in QEMU 9.2.0 + all 16 BIOS/UEFI ROMs and keymaps/en-us (no root needed)\n" +
-                "• Includes all v6.3.0 features: automatic in-app update dialog, multi-version changelog, Skip/Later/Update bar, and direct HTTPS APK installer",
+                "• New one-tap Taskbar tile inside ≡ → More Tools: opens the Windows taskbar menu right away so you can toggle \"Icons in the middle\" (Center ↔ Left) in one tap\n" +
+                "• You can also long-press (right-click) any empty spot or the clock on the taskbar anytime\n" +
+                "• Includes all v6.3.1 & v6.3.0 features: Android 16 W^X-safe built-in QEMU 9.2.0, automatic in-app update dialog, multi-version changelog, and direct HTTPS APK installer",
                 12, UiKit.MUTED, false));
         body.addView(notes);
     }
