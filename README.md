@@ -1,6 +1,6 @@
 # PocketPCX (`com.pocketpcx.desktop`)
 
-**Version**: `6.3.0` (`versionCode=20`) | **ABI**: `arm64-v8a` | **License**: **GNU GPL v3.0-or-later** + Section 7 Additional Terms
+**Version**: `6.3.1` (`versionCode=21`) | **ABI**: `arm64-v8a` | **License**: **GNU GPL v3.0-or-later** + Section 7 Additional Terms
 
 > **Open Source Attribution**: **Based on PocketNT, https://github.com/everettjf/PocketNT**
 > Copyright (c) everettjf and contributors. Licensed under GNU GPL v3.0 + Section 7 Additional Terms (`third_party/POCKETNT_ADDITIONAL_TERMS.md`).
@@ -13,7 +13,7 @@ A real, dual-engine PC environment inside an Android ARM64 APK (Android 8.0+ / A
 - **Native Core (`libpocketpcx_core.so`, C++20 JNI)**: Real PE32/PE32+/ARM64/x64/x86/DOS analyzer with DLL import parsing, ISO9660/El Torito/UDF/WIM/ESD inspector, RAW/VHD/QCOW2 v3 virtual disk creator & inspector, FIPS 180-4 SHA-256 hasher, dynamic Vulkan hardware probe, and live `/proc` + thermal telemetry.
 
 ## Download APK & Releases
-- **Latest APK (`v6.3.0` ARM64):** https://github.com/PocketPCX/PocketPCX/releases/latest
+- **Latest APK (`v6.3.1` ARM64):** https://github.com/PocketPCX/PocketPCX/releases/latest
 - **Official Telegram Channel:** https://t.me/PocketPCX
 
 ## Summary of Modifications in PocketPCX (GPL-3.0 Section 5(a) Notice)

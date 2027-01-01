@@ -35,7 +35,7 @@ public class UpdateManagerActivity extends Activity {
                 Color.parseColor("#112645"), Color.parseColor("#0A1322"), Color.parseColor("#2A4978"));
         hero.addView(UiKit.badge(this, "CURRENT • v" + currentVersion, UiKit.OK));
         hero.addView(UiKit.spacer(this, 8));
-        hero.addView(UiKit.text(this, "PocketPCX v" + currentVersion + " (Build 20)", 20, Color.WHITE, true));
+        hero.addView(UiKit.text(this, "PocketPCX v" + currentVersion + " (Build 21)", 20, Color.WHITE, true));
         TextView status = UiKit.text(this,
                 "In-app update prompts with multi-version changelogs and direct HTTPS APK installation. Your Windows files stay untouched.",
                 12, Color.parseColor("#C2D1E8"), false);
@@ -126,13 +126,12 @@ public class UpdateManagerActivity extends Activity {
         body.addView(ghCard);
 
         LinearLayout notes = UiKit.card(this);
-        notes.addView(UiKit.text(this, "What's New in v6.3.0", 14, UiKit.TEXT, true));
+        notes.addView(UiKit.text(this, "What's New in v6.3.1", 14, UiKit.TEXT, true));
         notes.addView(UiKit.text(this,
-                "• New In-App Update Popup: sleek dark rounded dialog appears automatically when a new GitHub Release is available\n" +
-                "• Multi-version scrollable changelog with formatted bold headings and bullet lists\n" +
-                "• Skip this version / Later / Update controls (Skip persists across launches; Later snoozes for the current session)\n" +
-                "• Direct HTTPS APK downloader with progress bar, APK integrity check, and Android PackageInstaller handoff (keeps your Windows files safe)\n" +
-                "• Includes all v6.2.0 features: minimal Home dashboard, Tools & Advanced hub, bundled QEMU 9.2.0 + all 16 ROMs/keymaps, and unified ≡ menu",
+                "• Fixed Engine Manager for Android 16 (SELinux W^X): shows BUILT-IN status and hides the obsolete external v6.0.0 QEMU Pack download button\n" +
+                "• Repair now automatically cleans stale legacy /files/qemu_engine/ files left over after upgrading from v6.0.0\n" +
+                "• Updated Mode B Setup Guide for built-in QEMU 9.2.0 + all 16 BIOS/UEFI ROMs and keymaps/en-us (no root needed)\n" +
+                "• Includes all v6.3.0 features: automatic in-app update dialog, multi-version changelog, Skip/Later/Update bar, and direct HTTPS APK installer",
                 12, UiKit.MUTED, false));
         body.addView(notes);
     }

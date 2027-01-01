@@ -151,7 +151,9 @@ public final class EnginePackManager {
 
     public static String probeVersion(File bin) {
         if (!isAarch64Elf(bin)) return "Invalid ELF (not AArch64)";
-        if (!bin.canExecute()) bin.setExecutable(true, true);
+        try {
+            if (!bin.canExecute() && bin.canWrite()) bin.setExecutable(true, true);
+        } catch (Throwable ignored) {}
         try {
             ProcessBuilder pb = new ProcessBuilder(bin.getAbsolutePath(), "--version")
                     .redirectErrorStream(true);
@@ -175,7 +177,7 @@ public final class EnginePackManager {
         } catch (Throwable t) {
             String msg = t.getMessage() != null ? t.getMessage() : String.valueOf(t);
             if (msg.contains("error=13") || msg.contains("Permission denied")) {
-                return "Failed (Android 10+ W^X blocks exec from /files/): " + msg;
+                return "Blocked by Android W^X (exec from /files/). Update to PocketPCX v6.3.1+ for built-in QEMU.";
             }
             return "Failed: " + msg;
         }
@@ -277,8 +279,43 @@ public final class EnginePackManager {
         return count > 0 ? "Imported " + count + " verified file(s). Tap Verify to check execution." : "ERROR: ZIP contained no valid engine files.";
     }
 
+    public static boolean hasBundledQemu(Context ctx) {
+        return SandboxPaths.nativeBin(ctx, "libqemu-system-x86_64.so").exists()
+                && SandboxPaths.nativeBin(ctx, "libqemu-system-aarch64.so").exists();
+    }
+
+    public static int cleanLegacyQemuCopies(Context ctx) {
+        if (!hasBundledQemu(ctx)) return 0;
+        int removed = 0;
+        File[] dirs = {
+                new File(ctx.getFilesDir(), "qemu_engine"),
+                new File(SandboxPaths.root(ctx), "qemu_engine")
+        };
+        for (File d : dirs) {
+            if (!d.isDirectory()) continue;
+            File[] files = d.listFiles();
+            if (files == null) continue;
+            for (File f : files) {
+                if (deleteRec(f)) removed++;
+            }
+        }
+        return removed;
+    }
+
+    private static boolean deleteRec(File f) {
+        if (f.isDirectory()) {
+            File[] children = f.listFiles();
+            if (children != null) {
+                for (File c : children) deleteRec(c);
+            }
+        }
+        return f.delete();
+    }
+
     public static boolean repairDirectoriesAndPerms(Context ctx) {
         SandboxPaths.ensureAll(ctx);
+        // Remove obsolete v6.0.0 external QEMU binaries when built-in nativeLibraryDir QEMU is present
+        cleanLegacyQemuCopies(ctx);
         File[] bins = SandboxPaths.qemuEngineDir(ctx).listFiles();
         if (bins != null) {
             for (File f : bins) {

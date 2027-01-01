@@ -49,18 +49,29 @@ public class EngineManagerActivity extends Activity {
         super.onCreate(savedInstanceState);
         LinearLayout body = UiKit.pageRoot(this, "Engine Manager", "PocketPCX • QEMU • GPU • Audio • Firmware");
 
+        boolean bundledQemu = EnginePackManager.hasBundledQemu(this);
         LinearLayout top = UiKit.heroCard(this,
-                Color.parseColor("#132544"), Color.parseColor("#0B1424"), Color.parseColor("#2A4978"));
-        top.addView(UiKit.text(this, "Modular Engine Packs", 19, Color.WHITE, true));
+                Color.parseColor(bundledQemu ? "#0D2B22" : "#132544"),
+                Color.parseColor(bundledQemu ? "#081A14" : "#0B1424"),
+                Color.parseColor(bundledQemu ? "#1E6B47" : "#2A4978"));
+        if (bundledQemu) {
+            top.addView(UiKit.badge(this, "BUILT-IN • ANDROID 10–16 W^X SAFE", UiKit.OK));
+            top.addView(UiKit.spacer(this, 6));
+        }
+        top.addView(UiKit.text(this,
+                bundledQemu ? "All Engines Built-In" : "Modular Engine Packs", 19, Color.WHITE, true));
         summaryView = UiKit.text(this, "Inspecting installed engines...", 12, Color.parseColor("#C2D1E8"), false);
         top.addView(summaryView);
         top.addView(UiKit.text(this,
-                "Windows 11 ARM64? Use Mode A on Home — NO QEMU Engine Pack needed.",
+                bundledQemu
+                        ? "QEMU 9.2.0 + all 16 BIOS/UEFI ROMs & keymaps are built into this APK (no root, no download needed)."
+                        : "Windows 11 ARM64? Use Mode A on Home — NO QEMU Engine Pack needed.",
                 11, UiKit.ACCENT_ALT, false));
 
-        // 1-tap auto download & install button (keeps base APK small at ~7.7 MB)
+        // Only show external Engine Pack download when QEMU is NOT built into nativeLibraryDir
         dlBtn = UiKit.primaryButton(this, "↓   Download & Install QEMU Pack (17 MB)");
         dlBtn.setOnClickListener(v -> startEnginePackDownload());
+        if (bundledQemu) dlBtn.setVisibility(View.GONE);
         top.addView(dlBtn);
 
         // Live download progress box
@@ -87,7 +98,7 @@ public class EngineManagerActivity extends Activity {
 
         LinearLayout actions = UiKit.row(this);
         actions.setPadding(0, UiKit.dp(this, 8), 0, 0);
-        Button imp = UiKit.chipButton(this, "＋ Import ZIP", UiKit.SURFACE_ALT, Color.WHITE);
+        Button imp = UiKit.chipButton(this, bundledQemu ? "＋ Firmware" : "＋ Import ZIP", UiKit.SURFACE_ALT, Color.WHITE);
         imp.setOnClickListener(v -> {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             i.addCategory(Intent.CATEGORY_OPENABLE);
@@ -105,7 +116,7 @@ public class EngineManagerActivity extends Activity {
         Button rep = UiKit.chipButton(this, "Repair", UiKit.SURFACE_ALT, UiKit.OK);
         rep.setOnClickListener(v -> {
             EnginePackManager.repairDirectoriesAndPerms(this);
-            Toast.makeText(this, "Permissions & sandbox dirs repaired", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Legacy /files/qemu_engine/ cleaned & sandbox repaired", Toast.LENGTH_SHORT).show();
             refresh();
         });
         actions.addView(rep, lp);
@@ -113,19 +124,21 @@ public class EngineManagerActivity extends Activity {
 
         LinearLayout guideRow = UiKit.row(this);
         guideRow.setPadding(0, UiKit.dp(this, 8), 0, 0);
-        Button driveBtn = UiKit.chipButton(this, "Open in Drive", UiKit.SURFACE_ALT, UiKit.ACCENT_ALT);
-        driveBtn.setOnClickListener(v -> openUrl(ENGINE_PACK_VIEW_URL));
-        guideRow.addView(driveBtn, new LinearLayout.LayoutParams(0, UiKit.dp(this, 36), 1f));
+        if (!bundledQemu) {
+            Button driveBtn = UiKit.chipButton(this, "Open in Drive", UiKit.SURFACE_ALT, UiKit.ACCENT_ALT);
+            driveBtn.setOnClickListener(v -> openUrl(ENGINE_PACK_VIEW_URL));
+            guideRow.addView(driveBtn, new LinearLayout.LayoutParams(0, UiKit.dp(this, 36), 1f));
+        }
 
-        Button guideBtn = UiKit.chipButton(this, "? Setup Guide", UiKit.SURFACE_ALT, Color.WHITE);
+        Button guideBtn = UiKit.chipButton(this, "? Mode B Setup Guide", UiKit.SURFACE_ALT, Color.WHITE);
         guideBtn.setOnClickListener(v -> showModeBGuide());
         LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(0, UiKit.dp(this, 36), 1f);
-        glp.leftMargin = UiKit.dp(this, 8);
+        if (!bundledQemu) glp.leftMargin = UiKit.dp(this, 8);
         guideRow.addView(guideBtn, glp);
         top.addView(guideRow);
         body.addView(top);
 
-        body.addView(UiKit.sectionHeader(this, "Installed & Optional Components"));
+        body.addView(UiKit.sectionHeader(this, "Installed Components"));
         listBox = new LinearLayout(this);
         listBox.setOrientation(LinearLayout.VERTICAL);
         body.addView(listBox);
@@ -255,36 +268,48 @@ public class EngineManagerActivity extends Activity {
     }
 
     private void showModeBGuide() {
-        String guide =
-                "Windows 11 ARM64 users:\n" +
-                "• You do NOT need QEMU. Go back to Home and use Mode A directly.\n\n" +
-                "Mode B (QEMU Virtual PC) — Step by Step:\n" +
-                "1. Tap \"Download & Install QEMU Pack (17 MB)\" above.\n" +
-                "   PocketPCX downloads it from Google Drive, checks SHA-256, and installs all 8 files automatically!\n" +
-                "   (Offline option: tap \"Open in Drive\" or Telegram, then \"＋ Import ZIP\".)\n" +
-                "2. Tap \"Verify All\" to confirm QEMU shows READY.\n" +
-                "3. Go to Home → Disk Manager → \"＋ Create Virtual HDD / SSD\" (QCOW2).\n" +
-                "   Tap the new disk → \"Attach to Mode B QEMU Profile\".\n" +
-                "4. Go to Home → ISO Manager → \"＋ Import ISO / ESD / WIM\".\n" +
-                "   Pick a bootable .ISO file (e.g. Alpine Linux ARM64 or Windows ISO).\n" +
-                "   Tap it → \"Boot / Mount in Mode B (QEMU)\".\n" +
-                "5. Go to Home → tap \"Mode B\" to boot!\n\n" +
-                "Important Notes:\n" +
-                "• QEMU cannot boot .ESD or .WIM files — only .ISO files.\n" +
-                "• QEMU 9.2.0 is GPL-2.0-or-later and downloaded separately to keep the APK small (~7.7 MB).\n" +
-                "• On some Android 10–15 devices with strict security policies, running an imported QEMU binary from app storage may be blocked during \"Verify All\". If you see an error, tap Home → Diagnostics and share a screenshot.";
+        boolean bundledQemu = EnginePackManager.hasBundledQemu(this);
+        String guide = bundledQemu
+                ? "Good news — QEMU 9.2.0 is built right into PocketPCX!\n" +
+                  "• Runs from nativeLibraryDir (Android 10–16 SELinux W^X safe, NO root needed).\n" +
+                  "• All 16 BIOS/UEFI ROMs and keymaps/en-us are bundled automatically.\n" +
+                  "• Do NOT download or import the old v6.0.0 Engine Pack ZIP.\n\n" +
+                  "Mode B (QEMU Virtual PC) — Step by Step:\n" +
+                  "1. Check below that QEMU x86_64, QEMU AArch64, and qemu-img show READY.\n" +
+                  "   (If you upgraded from v6.0.0, tap \"Repair\" once to remove old /files/qemu_engine/ copies.)\n" +
+                  "2. Tools & Advanced → Disk Manager → \"＋ Create Virtual HDD / SSD\" (QCOW2).\n" +
+                  "   Tap the new disk → \"Attach to Mode B QEMU Profile\".\n" +
+                  "3. Tools & Advanced → ISO Manager → \"＋ Import ISO / ESD / WIM\".\n" +
+                  "   Pick a bootable .ISO file (e.g. Alpine Linux ARM64, FreeDOS, ReactOS, Debian).\n" +
+                  "   Tap it → \"Boot / Mount in Mode B (QEMU)\".\n" +
+                  "4. Home → tap \"Virtual PC\" (Mode B) to boot!\n\n" +
+                  "Windows 11 ARM64 users:\n" +
+                  "• For fast native speed, use Mode A (\"Start Windows Desktop\") on Home instead of QEMU TCG."
+                : "Windows 11 ARM64 users:\n" +
+                  "• You do NOT need QEMU. Go back to Home and use Mode A directly.\n\n" +
+                  "Mode B (QEMU Virtual PC) — Step by Step:\n" +
+                  "1. Tap \"Download & Install QEMU Pack (17 MB)\" above.\n" +
+                  "2. Tap \"Verify All\" to confirm QEMU shows READY.\n" +
+                  "3. Disk Manager → create QCOW2 disk & attach to Mode B.\n" +
+                  "4. ISO Manager → import bootable .ISO & mount in Mode B.\n" +
+                  "5. Home → tap \"Virtual PC\" (Mode B) to boot!\n\n" +
+                  "Note: On Android 10–16, external /files/ execution is blocked by SELinux W^X. Update to the official APK with built-in QEMU.";
         ScrollView sv = new ScrollView(this);
         TextView tv = UiKit.text(this, guide, 12, UiKit.TEXT, false);
         int pad = UiKit.dp(this, 16);
         tv.setPadding(pad, pad, pad, pad);
         sv.addView(tv);
-        new AlertDialog.Builder(this)
+        AlertDialog.Builder b = new AlertDialog.Builder(this)
                 .setTitle("Mode B (QEMU) Setup Guide")
                 .setView(sv)
-                .setPositiveButton("Download Now", (d, w) -> startEnginePackDownload())
-                .setNeutralButton("Telegram Backup", (d, w) -> openUrl(ENGINE_PACK_FALLBACK_URL))
-                .setNegativeButton("Close", null)
-                .show();
+                .setNeutralButton("Telegram", (d, w) -> openUrl(ENGINE_PACK_FALLBACK_URL))
+                .setNegativeButton("Close", null);
+        if (!bundledQemu) {
+            b.setPositiveButton("Download Now", (d, w) -> startEnginePackDownload());
+        } else {
+            b.setPositiveButton("Got it", null);
+        }
+        b.show();
     }
 
     private void openUrl(String url) {
@@ -297,6 +322,7 @@ public class EngineManagerActivity extends Activity {
 
     private void refresh() {
         listBox.removeAllViews();
+        final boolean bundledQemu = EnginePackManager.hasBundledQemu(this);
         new Thread(() -> {
             List<EnginePackManager.EngineStatus> list = EnginePackManager.inspectAll(this);
             int readyCount = 0;
@@ -309,10 +335,13 @@ public class EngineManagerActivity extends Activity {
             final boolean qInst = hasQemu;
             runOnUiThread(() -> {
                 summaryView.setText(rc + " of " + tot + " components verified & ready");
-                if (!dlRunning) {
+                if (!dlRunning && !bundledQemu) {
+                    dlBtn.setVisibility(View.VISIBLE);
                     dlBtn.setText(qInst
                             ? "↻   Re-download / Repair QEMU Pack (17 MB)"
                             : "↓   Download & Install QEMU Pack (17 MB)");
+                } else if (bundledQemu) {
+                    dlBtn.setVisibility(View.GONE);
                 }
                 for (EnginePackManager.EngineStatus s : list) {
                     LinearLayout c = UiKit.card(this);
