@@ -4,15 +4,41 @@ import android.content.Context;
 import com.pocketpcx.desktop.security.SandboxPaths;
 import com.pocketpcx.desktop.session.VmProfile;
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
-/** Mode B isolated QEMU subprocess builder and launcher (GPL-2.0 process isolation). */
+/**
+ * Mode B isolated QEMU 9.2.0 subprocess builder and launcher (GPL-2.0 process isolation).
+ * Uses bundled nativeLibraryDir binaries (libqemu-system-*.so) for Android 10–16 SELinux W^X
+ * compliance and auto-extracts SeaBIOS/OVMF/AAVMF firmware and option ROMs from APK assets.
+ */
 public final class QemuLauncher {
     public static final int VNC_PORT = 5901; // loopback display :1
     public static final int QMP_PORT = 4444; // loopback QMP JSON
 
+    private static final String[] BUNDLED_FIRMWARE = {
+            "bios.bin", "bios-256k.bin",
+            "vgabios.bin", "vgabios-stdvga.bin", "vgabios-ramfb.bin",
+            "efi-e1000.rom", "efi-e1000e.rom", "efi-virtio.rom",
+            "pxe-e1000.rom", "pxe-virtio.rom",
+            "kvmvapic.bin", "linuxboot_dma.bin", "multiboot_dma.bin",
+            "OVMF_CODE.fd", "QEMU_EFI.fd"
+    };
+
     private QemuLauncher() {}
+
+    public static File logFile(Context ctx, VmProfile p) {
+        return new File(SandboxPaths.logsDir(ctx), "qemu_" + p.id + ".log");
+    }
+
+    public static int safeTcgCores(int requested) {
+        // Software TCG above 4 vCPUs on ARM64 phones increases lock contention without speeding boot
+        return Math.max(1, Math.min(4, requested));
+    }
 
     public static List<String> buildCommand(Context ctx, VmProfile p) {
         List<String> cmd = new ArrayList<>();
@@ -20,23 +46,26 @@ public final class QemuLauncher {
         cmd.add(bin.getAbsolutePath());
 
         int safeRam = VmProfile.clampSafeRam(ctx, p.ramMb);
+        int cores = safeTcgCores(p.cpuCores);
         boolean isArm = p.guestArch != null && (p.guestArch.contains("arm64") || p.guestArch.contains("aarch64"));
+
         cmd.add("-machine");
-        cmd.add(isArm ? "virt,accel=tcg" : "q35,accel=tcg");
+        cmd.add(isArm ? "virt,accel=tcg" : "q35,accel=tcg,smm=off");
         cmd.add("-cpu");
-        cmd.add(isArm ? "cortex-a72" : "max");
+        // Balanced x86_64 CPU profile: Windows 10/11 & Linux x64 compatible without heavy AVX-512 TCG overhead
+        cmd.add(isArm ? "cortex-a72" : "qemu64,+ssse3,+sse4.1,+sse4.2,+popcnt,+cx16,+lahf_lm");
         cmd.add("-smp");
-        cmd.add(String.valueOf(Math.max(1, p.cpuCores)));
+        cmd.add(String.valueOf(cores));
         cmd.add("-m");
         cmd.add(safeRam + "M");
 
-        // Firmware directory (provides bios.bin, vgabios-stdvga.bin, QEMU_EFI.fd, OVMF_CODE.fd)
+        // Firmware & option ROM directory
         File fwDir = SandboxPaths.firmwareDir(ctx);
         if (fwDir.isDirectory()) {
             cmd.add("-L");
             cmd.add(fwDir.getAbsolutePath());
         }
-        // Firmware selection (only attach if verified file exists)
+        // Firmware selection (UEFI only when requested or on ARM64 virt; SeaBIOS default on x86_64)
         if ("UEFI_OVMF".equals(p.firmware) || "UEFI_AAVMF".equals(p.firmware) || isArm) {
             File fw = new File(fwDir, isArm ? "QEMU_EFI.fd" : "OVMF_CODE.fd");
             if (fw.exists()) {
@@ -44,6 +73,12 @@ public final class QemuLauncher {
                 cmd.add(fw.getAbsolutePath());
             }
         }
+
+        // Prevent hanging on missing stdin/serial/monitor channels in Android subprocess
+        cmd.add("-serial");
+        cmd.add("none");
+        cmd.add("-monitor");
+        cmd.add("none");
 
         // RTC & safe audio backend (Android has no ALSA/PulseAudio daemon for QEMU subprocesses)
         cmd.add("-rtc");
@@ -53,10 +88,10 @@ public final class QemuLauncher {
 
         boolean hasDisk = p.diskPath != null && !p.diskPath.isEmpty() && new File(p.diskPath).isFile();
         boolean hasIso = p.isoPath != null && !p.isoPath.isEmpty() && new File(p.isoPath).isFile()
-                && p.isoPath.toLowerCase(java.util.Locale.US).endsWith(".iso");
+                && p.isoPath.toLowerCase(Locale.US).endsWith(".iso");
 
         if (isArm) {
-            // ARM64 'virt' has NO legacy IDE or stdvga bus — use ramfb + xHCI USB + virtio-scsi!
+            // ARM64 'virt' has NO legacy IDE or stdvga bus — use ramfb + xHCI USB + virtio-scsi
             cmd.add("-device");
             cmd.add("ramfb");
             cmd.add("-device");
@@ -69,7 +104,7 @@ public final class QemuLauncher {
             cmd.add("virtio-scsi-pci,id=scsi0");
 
             if (hasDisk) {
-                String fmt = p.diskPath.toLowerCase(java.util.Locale.US).endsWith(".qcow2") ? "qcow2" : "raw";
+                String fmt = p.diskPath.toLowerCase(Locale.US).endsWith(".qcow2") ? "qcow2" : "raw";
                 cmd.add("-drive");
                 cmd.add("if=none,id=hd0,file=" + p.diskPath + ",format=" + fmt);
                 cmd.add("-device");
@@ -89,7 +124,7 @@ public final class QemuLauncher {
             cmd.add("-device");
             cmd.add("usb-tablet");
             if (hasDisk) {
-                String fmt = p.diskPath.toLowerCase(java.util.Locale.US).endsWith(".qcow2") ? "qcow2" : "raw";
+                String fmt = p.diskPath.toLowerCase(Locale.US).endsWith(".qcow2") ? "qcow2" : "raw";
                 cmd.add("-drive");
                 cmd.add("file=" + p.diskPath + ",format=" + fmt + ",if=ide,index=0,media=disk");
             }
@@ -122,20 +157,27 @@ public final class QemuLauncher {
         return cmd;
     }
 
-    private static final String[] BUNDLED_FIRMWARE = {
-            "bios.bin", "vgabios-stdvga.bin", "OVMF_CODE.fd", "QEMU_EFI.fd"
-    };
+    public static String summarize(Context ctx, VmProfile p) {
+        int safeRam = VmProfile.clampSafeRam(ctx, p.ramMb);
+        int cores = safeTcgCores(p.cpuCores);
+        boolean hasIso = p.isoPath != null && !p.isoPath.isEmpty() && new File(p.isoPath).isFile();
+        boolean hasDisk = p.diskPath != null && !p.diskPath.isEmpty() && new File(p.diskPath).isFile();
+        return "arch=" + p.guestArch + " • RAM=" + safeRam + "MB • vCPU=" + cores
+                + " • fw=" + p.firmware
+                + " • iso=" + (hasIso ? new File(p.isoPath).getName() : "none")
+                + " • disk=" + (hasDisk ? new File(p.diskPath).getName() : "none");
+    }
 
-    /** Ensures bundled BIOS/UEFI firmware data files are extracted from APK assets before QEMU boot. */
+    /** Ensures bundled BIOS/UEFI firmware and option ROMs are extracted from APK assets before boot. */
     public static void ensureBundledFirmware(Context ctx) {
         File fwDir = SandboxPaths.firmwareDir(ctx);
         byte[] buf = new byte[65536];
         for (String name : BUNDLED_FIRMWARE) {
             File target = new File(fwDir, name);
-            if (target.isFile() && target.length() >= 16384L) continue;
+            if (target.isFile() && target.length() >= 512L) continue;
             File tmp = new File(fwDir, name + ".tmp");
-            try (java.io.InputStream in = ctx.getAssets().open("firmware/" + name);
-                 java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
+            try (InputStream in = ctx.getAssets().open("firmware/" + name);
+                 FileOutputStream out = new FileOutputStream(tmp)) {
                 int n;
                 while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
             } catch (Throwable ignored) {
@@ -155,29 +197,36 @@ public final class QemuLauncher {
                     SandboxPaths.qemuEngineDir(ctx).getAbsolutePath());
         }
         if (p.isoPath != null && !p.isoPath.isEmpty()) {
-            String lower = p.isoPath.toLowerCase(java.util.Locale.US);
+            String lower = p.isoPath.toLowerCase(Locale.US);
             if (lower.endsWith(".esd") || lower.endsWith(".wim")) {
                 throw new IllegalStateException(
                         "QEMU Mode B cannot boot .esd / .wim files directly. "
                                 + "Use PocketPCX Mode A for Windows 11 ARM64 .esd files, or attach a bootable .iso image.");
             }
         }
-        File logFile = new File(SandboxPaths.logsDir(ctx), "qemu_" + p.id + ".log");
+        File log = logFile(ctx, p);
+        // Truncate previous log so errors always reflect the current launch
+        try (FileOutputStream clear = new FileOutputStream(log, false)) {
+            clear.flush();
+        } catch (Throwable ignored) { }
+
         ProcessBuilder pb = new ProcessBuilder(buildCommand(ctx, p));
+        pb.directory(ctx.getFilesDir());
         File libDir = new File(SandboxPaths.qemuEngineDir(ctx), "lib");
         if (libDir.isDirectory()) {
             pb.environment().put("LD_LIBRARY_PATH", libDir.getAbsolutePath());
         }
+        pb.redirectInput(ProcessBuilder.Redirect.from(new File("/dev/null")));
         pb.redirectErrorStream(true);
-        pb.redirectOutput(logFile);
+        pb.redirectOutput(log);
         try {
             return pb.start();
-        } catch (java.io.IOException e) {
+        } catch (IOException e) {
             String msg = e.getMessage() != null ? e.getMessage() : "";
             if (msg.contains("error=13") || msg.contains("Permission denied")) {
-                throw new java.io.IOException(
+                throw new IOException(
                         "Android 10+ W^X blocked executing QEMU from /files/qemu_engine/. "
-                                + "Reinstall PocketPCX v6.1.2+ which bundles QEMU inside nativeLibraryDir. (" + msg + ")", e);
+                                + "Install PocketPCX v6.1.3+ which bundles QEMU inside nativeLibraryDir. (" + msg + ")", e);
             }
             throw e;
         }

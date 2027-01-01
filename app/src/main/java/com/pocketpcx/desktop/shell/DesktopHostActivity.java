@@ -124,6 +124,13 @@ public class DesktopHostActivity extends Activity {
     private String soundTapSockName;
     private volatile Bitmap lastFrame;
     private volatile long modeBFrameSeq = 0L;
+    private final Rect modeBDstRect = new Rect();
+    private final java.util.concurrent.ExecutorService modeBInputExec =
+            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "PocketPCX-ModeBInput");
+                t.setDaemon(true);
+                return t;
+            });
     private volatile boolean stopping = false;
     private volatile boolean shellLaunchSent = false;
     private volatile boolean logTailRunning = false;
@@ -185,6 +192,15 @@ public class DesktopHostActivity extends Activity {
         } else {
             surface = new SurfaceView(this);
             surface.setOnTouchListener(this::handleTouchModeB);
+            surface.getHolder().addCallback(new SurfaceHolder.Callback() {
+                @Override public void surfaceCreated(SurfaceHolder holder) {
+                    if (lastFrame != null) drawFrameModeB(lastFrame);
+                }
+                @Override public void surfaceChanged(SurfaceHolder holder, int fmt, int w, int h) {
+                    if (lastFrame != null) drawFrameModeB(lastFrame);
+                }
+                @Override public void surfaceDestroyed(SurfaceHolder holder) { }
+            });
             displayContainer.addView(surface, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
@@ -1738,38 +1754,61 @@ public class DesktopHostActivity extends Activity {
     private void startModeB() {
         appendLog("[Mode B] Preparing QEMU command...");
         if (!SandboxPaths.hasQemuBinary(this, profile.guestArch)) {
-            setBootChip("QEMU Engine Pack required");
-            appendLog("[Mode B] QEMU (" + profile.guestArch + ") is not installed yet.");
-            appendLog("• Windows 11 ARM64? Use Mode A on Home (no QEMU needed).");
-            appendLog("• Tap below to download & install the 17 MB QEMU Engine Pack automatically.");
-            showCenterAction("↓ Download QEMU Pack (17 MB) →", v -> {
-                Intent i = new Intent(this, EngineManagerActivity.class);
-                i.putExtra("auto_download", true);
-                startActivity(i);
+            setBootChip("QEMU binary missing");
+            appendLog("[Mode B] QEMU (" + profile.guestArch + ") was not found.");
+            appendLog("• Windows 11 ARM64? Use Mode A on Home (native speed, no QEMU needed).");
+            appendLog("• Check Engine Manager for bundled libqemu-system-*.so status.");
+            showCenterAction("Open Engine Manager →", v -> {
+                startActivity(new Intent(this, EngineManagerActivity.class));
                 finish();
             });
             return;
         }
 
+        // Log concise launch summary & honest speed guidance
+        appendLog("[Mode B] " + QemuLauncher.summarize(this, profile));
+        appendLog("[Mode B] Note: Software TCG emulation is slower than Mode A. Use Mode A for Windows 11 ARM64 apps; Mode B for Linux/FreeDOS/x86 ISOs.");
+        boolean hasIso = profile.isoPath != null && !profile.isoPath.isEmpty() && new File(profile.isoPath).isFile();
+        boolean hasDisk = profile.diskPath != null && !profile.diskPath.isEmpty() && new File(profile.diskPath).isFile();
+        if (!hasIso && !hasDisk) {
+            appendLog("[Mode B] No ISO or disk attached — booting SeaBIOS / UEFI screen.");
+        }
+
+        lastFrame = null;
+        modeBFrameSeq = 0L;
         PcSessionService.startSession(this, profile.name, "MODE_B_QEMU");
-        setBootChip("Booting QEMU VM...");
+        setBootChip("Extracting firmware...");
         new Thread(() -> {
+            final File qemuLog = QemuLauncher.logFile(this, profile);
             try {
+                if (activeProc != null) {
+                    try { activeProc.destroy(); } catch (Throwable ignored) {}
+                    activeProc = null;
+                }
                 final Process proc = QemuLauncher.launch(this, profile);
                 activeProc = proc;
+                setBootChip("Starting QEMU VM...");
+
+                // Start live qemu_<id>.log tailer so warnings/errors appear immediately on screen
+                logTailRunning = true;
+                new Thread(() -> tailQemuLog(qemuLog), "PocketPCX-QemuLog").start();
+
                 qmp = new QmpClient("127.0.0.1", QemuLauncher.QMP_PORT);
                 PcSessionService.bindProcess(proc, profile.name, "MODE_B_QEMU",
-                        () -> qmp.pause(), () -> qmp.resume(), () -> {
-                            qmp.quit();
+                        () -> { if (qmp != null) qmp.pause(); },
+                        () -> { if (qmp != null) qmp.resume(); },
+                        () -> {
+                            if (qmp != null) qmp.quit();
                             proc.destroy();
                         });
-                Thread.sleep(800);
-                boolean qmpOk = qmp.connect(4000);
-                appendLog("[QMP] " + (qmpOk ? "Connected (" + qmp.queryStatus() + ")" : "Not ready yet"));
+
+                // Start VNC/RFB immediately with retry loop so we never miss the first BIOS/OS frame
+                setBootChip("Connecting display...");
                 vnc = new VncClient("127.0.0.1", QemuLauncher.VNC_PORT, new VncClient.Listener() {
                     @Override public void onConnected(int w, int h, String name) {
                         guestW = w;
                         guestH = h;
+                        appendLog("[RFB] Connected (" + w + "×" + h + (name != null && !name.isEmpty() ? " • " + name : "") + ")");
                         runOnUiThread(() -> {
                             bootChip.setVisibility(View.GONE);
                             logScroll.setVisibility(View.GONE);
@@ -1781,34 +1820,126 @@ public class DesktopHostActivity extends Activity {
                         drawFrameModeB(bmp);
                     }
                     @Override public void onDisconnected(String reason) {
-                        appendLog("[RFB] Disconnected: " + reason);
+                        if (!stopping) {
+                            appendLog("[RFB] Disconnected: " + reason);
+                        }
                     }
                 });
+                vnc.setRetryPolicy(() -> !stopping && proc == activeProc && proc.isAlive());
                 vnc.start();
+
+                // Retry QMP connection cleanly while QEMU finishes TCG/firmware initialization
+                new Thread(() -> {
+                    boolean qmpOk = false;
+                    long deadline = System.currentTimeMillis() + 25_000L;
+                    while (!stopping && proc == activeProc && proc.isAlive() && System.currentTimeMillis() < deadline) {
+                        if (qmp != null && qmp.connect(1200)) {
+                            qmpOk = true;
+                            break;
+                        }
+                        try { Thread.sleep(450L); } catch (InterruptedException e) { break; }
+                    }
+                    if (!stopping && proc == activeProc) {
+                        appendLog("[QMP] " + (qmpOk && qmp != null ? "Connected (" + qmp.queryStatus() + ")" : "Not ready (check QEMU log below)"));
+                    }
+                }, "PocketPCX-QmpInit").start();
+
                 int rc = proc.waitFor();
+                logTailRunning = false;
                 if (!stopping && proc == activeProc) {
-                    appendLog("[Mode B] QEMU exited (" + rc + ")");
+                    dumpQemuLogTail(qemuLog, 20);
+                    String reason = explainQemuExitCode(rc);
+                    appendLog("[Mode B] QEMU exited (" + rc + ")" + (reason.isEmpty() ? "" : " — " + reason));
+                    setBootChip("VM exited (" + rc + ")");
                     PcSessionService.markStopped(this, "exit " + rc);
                 }
             } catch (Throwable t) {
+                logTailRunning = false;
                 if (!stopping) {
                     appendLog("[ERROR] Mode B: " + t.getMessage());
+                    dumpQemuLogTail(qemuLog, 20);
+                    setBootChip("Mode B Error");
                     PcSessionService.markStopped(this, t.getMessage());
                 }
             }
         }, "PocketPCX-ModeB").start();
     }
 
+    private void tailQemuLog(File logFile) {
+        long pos = 0L;
+        while (logTailRunning && !stopping) {
+            try {
+                if (logFile.isFile() && logFile.length() > pos) {
+                    try (RandomAccessFile raf = new RandomAccessFile(logFile, "r")) {
+                        raf.seek(pos);
+                        String line;
+                        while ((line = raf.readLine()) != null) {
+                            String trimmed = line.trim();
+                            if (!trimmed.isEmpty()) appendLog("[QEMU] " + trimmed);
+                        }
+                        pos = raf.getFilePointer();
+                    }
+                }
+                Thread.sleep(350L);
+            } catch (InterruptedException e) {
+                break;
+            } catch (Throwable ignored) {
+                try { Thread.sleep(500L); } catch (InterruptedException e) { break; }
+            }
+        }
+    }
+
+    private void dumpQemuLogTail(File logFile, int maxLines) {
+        if (!logFile.isFile() || logFile.length() == 0L) return;
+        try {
+            List<String> lines = new ArrayList<>();
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(new FileInputStream(logFile)))) {
+                String line;
+                while ((line = br.readLine()) != null) {
+                    String t = line.trim();
+                    if (!t.isEmpty()) lines.add(t);
+                }
+            }
+            int start = Math.max(0, lines.size() - maxLines);
+            for (int i = start; i < lines.size(); i++) {
+                appendLog("[QEMU] " + lines.get(i));
+            }
+        } catch (Throwable ignored) { }
+    }
+
+    private static String explainQemuExitCode(int rc) {
+        switch (rc) {
+            case 0: return "clean shutdown";
+            case 1: return "QEMU config/BIOS/ISO error (see [QEMU] lines above)";
+            case 134: return "SIGABRT (QEMU assertion/abort — see [QEMU] log)";
+            case 137: return "SIGKILL (Android killed VM — try lower RAM like 512–1024 MB)";
+            case 139: return "SIGSEGV (crash inside QEMU TCG — try different firmware/ISO)";
+            case 143: return "SIGTERM (VM stopped by Android system/user/low-memory)";
+            default: return "";
+        }
+    }
+
     private void drawFrameModeB(Bitmap bmp) {
-        if (surface == null || bmp == null) return;
+        if (surface == null || bmp == null || bmp.isRecycled()) return;
         SurfaceHolder holder = surface.getHolder();
-        if (holder == null) return;
+        if (holder == null || holder.getSurface() == null || !holder.getSurface().isValid()) return;
         Canvas c = null;
         try {
             c = holder.lockCanvas();
             if (c != null) {
+                int cw = c.getWidth(), ch = c.getHeight();
+                int bw = bmp.getWidth(), bh = bmp.getHeight();
                 c.drawColor(Color.BLACK);
-                c.drawBitmap(bmp, null, new Rect(0, 0, c.getWidth(), c.getHeight()), null);
+                if (cw > 0 && ch > 0 && bw > 0 && bh > 0) {
+                    float scale = Math.min(cw / (float) bw, ch / (float) bh);
+                    int dw = Math.max(1, Math.round(bw * scale));
+                    int dh = Math.max(1, Math.round(bh * scale));
+                    int left = (cw - dw) / 2;
+                    int top = (ch - dh) / 2;
+                    modeBDstRect.set(left, top, left + dw, top + dh);
+                    android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG);
+                    c.drawBitmap(bmp, null, modeBDstRect, p);
+                }
             }
         } catch (Throwable ignored) {
         } finally {
@@ -1820,23 +1951,32 @@ public class DesktopHostActivity extends Activity {
 
     private boolean handleTouchModeB(View v, MotionEvent e) {
         if (vnc == null || v.getWidth() == 0 || v.getHeight() == 0) return false;
-        int gx = Math.round(e.getX() * guestW / v.getWidth());
-        int gy = Math.round(e.getY() * guestH / v.getHeight());
-        int mask = (e.getActionMasked() == MotionEvent.ACTION_DOWN || e.getActionMasked() == MotionEvent.ACTION_MOVE) ? 1 : 0;
-        new Thread(() -> vnc.sendPointer(gx, gy, mask)).start();
+        int left = modeBDstRect.width() > 0 ? modeBDstRect.left : 0;
+        int top = modeBDstRect.height() > 0 ? modeBDstRect.top : 0;
+        int dw = modeBDstRect.width() > 0 ? modeBDstRect.width() : v.getWidth();
+        int dh = modeBDstRect.height() > 0 ? modeBDstRect.height() : v.getHeight();
+        float nx = Math.max(0f, Math.min(1f, (e.getX() - left) / (float) Math.max(1, dw)));
+        float ny = Math.max(0f, Math.min(1f, (e.getY() - top) / (float) Math.max(1, dh)));
+        final int gx = Math.round(nx * Math.max(1, guestW - 1));
+        final int gy = Math.round(ny * Math.max(1, guestH - 1));
+        final int act = e.getActionMasked();
+        final int mask = (act == MotionEvent.ACTION_DOWN || act == MotionEvent.ACTION_MOVE) ? 1 : 0;
+        final VncClient vncRef = vnc;
+        modeBInputExec.execute(() -> vncRef.sendPointer(gx, gy, mask));
         return true;
     }
 
     private void sendKeySymModeB(int sym) {
-        if (vnc == null) return;
-        new Thread(() -> {
+        final VncClient vncRef = vnc;
+        if (vncRef == null) return;
+        modeBInputExec.execute(() -> {
             if (sym == -1) {
-                vnc.sendKey(0xffe3, true); vnc.sendKey(0xffe9, true); vnc.sendKey(0xffff, true);
-                vnc.sendKey(0xffff, false); vnc.sendKey(0xffe9, false); vnc.sendKey(0xffe3, false);
+                vncRef.sendKey(0xffe3, true); vncRef.sendKey(0xffe9, true); vncRef.sendKey(0xffff, true);
+                vncRef.sendKey(0xffff, false); vncRef.sendKey(0xffe9, false); vncRef.sendKey(0xffe3, false);
             } else {
-                vnc.sendKey(sym, true); vnc.sendKey(sym, false);
+                vncRef.sendKey(sym, true); vncRef.sendKey(sym, false);
             }
-        }).start();
+        });
     }
 
     @Override
@@ -1848,12 +1988,13 @@ public class DesktopHostActivity extends Activity {
                 if (panelView.handleKeyEvent(event)) return true;
             }
         }
-        if (vnc != null && (event.getAction() == KeyEvent.ACTION_DOWN || event.getAction() == KeyEvent.ACTION_UP)) {
+        final VncClient vncRef = vnc;
+        if (vncRef != null && (event.getAction() == KeyEvent.ACTION_DOWN || event.getAction() == KeyEvent.ACTION_UP)) {
             int uni = event.getUnicodeChar();
             int sym = uni > 0 ? uni : mapKeyCodeToKeysym(event.getKeyCode());
             if (sym > 0) {
                 boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
-                new Thread(() -> vnc.sendKey(sym, down)).start();
+                modeBInputExec.execute(() -> vncRef.sendKey(sym, down));
                 return true;
             }
         }
@@ -2121,6 +2262,7 @@ public class DesktopHostActivity extends Activity {
     @Override
     protected void onDestroy() {
         stopEnginesOnly();
+        modeBInputExec.shutdownNow();
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         super.onDestroy();
     }

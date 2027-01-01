@@ -38,8 +38,10 @@ public final class GitHubUpdateChecker {
 
     private GitHubUpdateChecker() {}
 
+    public static final String DEFAULT_REPO = "PocketPCX/PocketPCX";
+
     public static String getRepo(Context ctx) {
-        return ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString(KEY_REPO, "");
+        return ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString(KEY_REPO, DEFAULT_REPO);
     }
 
     public static boolean setRepo(Context ctx, String repo) {

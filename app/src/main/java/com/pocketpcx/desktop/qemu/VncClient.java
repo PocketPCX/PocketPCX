@@ -8,7 +8,11 @@ import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 
-/** Minimal real RFB 3.8 (VNC) client for Mode B QEMU live guest display and input forwarding. */
+/**
+ * Real RFB 3.8 (VNC) client for Mode B QEMU live guest display and input forwarding.
+ * Includes startup retry loop (waits cleanly while QEMU TCG initializes) and DesktopSize (-223)
+ * dynamic resolution support (BIOS -> Bootloader -> OS desktop).
+ */
 public final class VncClient {
     public interface Listener {
         void onConnected(int width, int height, String desktopName);
@@ -16,9 +20,17 @@ public final class VncClient {
         void onDisconnected(String reason);
     }
 
+    public interface RetryPolicy {
+        boolean shouldKeepTrying();
+    }
+
+    private static final int ENC_RAW = 0;
+    private static final int ENC_DESKTOP_SIZE = -223;
+
     private final String host;
     private final int port;
     private final Listener listener;
+    private volatile RetryPolicy retryPolicy;
     private volatile boolean running;
     private Socket socket;
     private DataOutputStream out;
@@ -29,6 +41,11 @@ public final class VncClient {
         this.host = host;
         this.port = port;
         this.listener = listener;
+    }
+
+    /** Optional predicate checked while retrying TCP connect during QEMU boot. */
+    public void setRetryPolicy(RetryPolicy policy) {
+        this.retryPolicy = policy;
     }
 
     public void start() {
@@ -43,12 +60,12 @@ public final class VncClient {
     }
 
     public synchronized void sendPointer(int x, int y, int buttonMask) {
-        if (out == null) return;
+        if (out == null || width <= 0 || height <= 0) return;
         try {
             out.writeByte(5);
             out.writeByte(buttonMask);
-            out.writeShort(Math.max(0, Math.min(width, x)));
-            out.writeShort(Math.max(0, Math.min(height, y)));
+            out.writeShort(Math.max(0, Math.min(width - 1, x)));
+            out.writeShort(Math.max(0, Math.min(height - 1, y)));
             out.flush();
         } catch (Throwable ignored) {}
     }
@@ -64,10 +81,31 @@ public final class VncClient {
         } catch (Throwable ignored) {}
     }
 
+    private Socket connectWithRetry() throws Exception {
+        long deadline = System.currentTimeMillis() + 30_000L;
+        Exception lastErr = null;
+        while (running) {
+            Socket s = new Socket();
+            try {
+                s.connect(new InetSocketAddress(host, port), 1200);
+                s.setTcpNoDelay(true);
+                return s;
+            } catch (Exception e) {
+                lastErr = e;
+                try { s.close(); } catch (Throwable ignored) {}
+                RetryPolicy rp = retryPolicy;
+                boolean canRetry = (rp == null ? false : rp.shouldKeepTrying())
+                        && System.currentTimeMillis() < deadline;
+                if (!canRetry) throw lastErr;
+                try { Thread.sleep(450L); } catch (InterruptedException ie) { throw lastErr; }
+            }
+        }
+        throw lastErr != null ? lastErr : new Exception("Cancelled");
+    }
+
     private void loop() {
         try {
-            socket = new Socket();
-            socket.connect(new InetSocketAddress(host, port), 5000);
+            socket = connectWithRetry();
             DataInputStream in = new DataInputStream(new BufferedInputStream(socket.getInputStream()));
             out = new DataOutputStream(socket.getOutputStream());
 
@@ -79,7 +117,7 @@ public final class VncClient {
             int numSec = in.readUnsignedByte();
             if (numSec == 0) {
                 int len = in.readInt();
-                byte[] msg = new byte[len];
+                byte[] msg = new byte[Math.max(0, Math.min(1024, len))];
                 in.readFully(msg);
                 listener.onDisconnected("RFB error: " + new String(msg, StandardCharsets.UTF_8));
                 return;
@@ -96,8 +134,8 @@ public final class VncClient {
             out.writeByte(1); // Shared flag
             out.flush();
 
-            width = in.readUnsignedShort();
-            height = in.readUnsignedShort();
+            width = Math.max(1, in.readUnsignedShort());
+            height = Math.max(1, in.readUnsignedShort());
             in.skipBytes(16); // server pixel format
             int nameLen = in.readInt();
             byte[] nameBytes = new byte[Math.max(0, Math.min(256, nameLen))];
@@ -110,12 +148,15 @@ public final class VncClient {
             out.writeShort(255); out.writeShort(255); out.writeShort(255);
             out.writeByte(16); out.writeByte(8); out.writeByte(0);
             out.write(new byte[3]);
-            // Request Raw encoding (0)
-            out.writeByte(2); out.writeByte(0); out.writeShort(1); out.writeInt(0);
+            // Request Raw (0) + DesktopSize (-223) pseudo-encoding for seamless resolution changes
+            out.writeByte(2); out.writeByte(0); out.writeShort(2);
+            out.writeInt(ENC_RAW);
+            out.writeInt(ENC_DESKTOP_SIZE);
             out.flush();
 
             framebuffer = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
             int[] rowBuf = new int[width * height];
+            byte[] raw = new byte[0];
             listener.onConnected(width, height, desktopName);
 
             requestUpdate(false);
@@ -124,35 +165,56 @@ public final class VncClient {
                 if (msgType == 0) { // FramebufferUpdate
                     in.readUnsignedByte();
                     int rects = in.readUnsignedShort();
+                    boolean dirty = false;
                     for (int i = 0; i < rects; i++) {
                         int rx = in.readUnsignedShort();
                         int ry = in.readUnsignedShort();
                         int rw = in.readUnsignedShort();
                         int rh = in.readUnsignedShort();
                         int enc = in.readInt();
-                        if (enc == 0 && rw > 0 && rh > 0) {
-                            byte[] raw = new byte[rw * rh * 4];
-                            in.readFully(raw);
+                        if (enc == ENC_DESKTOP_SIZE) {
+                            if (rw > 0 && rh > 0 && rw <= 4096 && rh <= 4096) {
+                                width = rw;
+                                height = rh;
+                                framebuffer = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+                                rowBuf = new int[width * height];
+                                listener.onConnected(width, height, desktopName);
+                            }
+                            continue;
+                        }
+                        if (enc == ENC_RAW && rw > 0 && rh > 0) {
+                            long byteLen = (long) rw * (long) rh * 4L;
+                            if (byteLen > 64L * 1024L * 1024L) {
+                                listener.onDisconnected("RFB oversized rect rejected");
+                                return;
+                            }
+                            if (raw.length < (int) byteLen) raw = new byte[(int) byteLen];
+                            in.readFully(raw, 0, (int) byteLen);
                             for (int py = 0; py < rh && (ry + py) < height; py++) {
+                                int dstRow = (ry + py) * width + rx;
+                                int srcRow = py * rw * 4;
                                 for (int px = 0; px < rw && (rx + px) < width; px++) {
-                                    int si = (py * rw + px) * 4;
+                                    int si = srcRow + px * 4;
                                     int b = raw[si] & 0xff;
                                     int g = raw[si + 1] & 0xff;
                                     int r = raw[si + 2] & 0xff;
-                                    rowBuf[(ry + py) * width + (rx + px)] = 0xff000000 | (r << 16) | (g << 8) | b;
+                                    rowBuf[dstRow + px] = 0xff000000 | (r << 16) | (g << 8) | b;
                                 }
                             }
+                            dirty = true;
                         }
                     }
-                    framebuffer.setPixels(rowBuf, 0, width, 0, 0, width, height);
-                    listener.onFrame(framebuffer);
+                    if (dirty) {
+                        framebuffer.setPixels(rowBuf, 0, width, 0, 0, width, height);
+                        listener.onFrame(framebuffer);
+                    }
                     requestUpdate(true);
                 } else if (msgType == 1) { // SetColourMapEntries
                     in.skipBytes(1); in.skipBytes(2); int n = in.readUnsignedShort(); in.skipBytes(n * 6);
                 } else if (msgType == 2) {
                     // Bell
                 } else if (msgType == 3) { // ServerCutText
-                    in.skipBytes(3); int n = in.readInt(); in.skipBytes(n);
+                    in.skipBytes(3); int n = in.readInt(); if (n > 0) in.skipBytes(n);
                 }
             }
         } catch (Throwable t) {

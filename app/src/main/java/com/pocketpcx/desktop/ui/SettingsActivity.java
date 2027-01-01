@@ -227,7 +227,7 @@ public class SettingsActivity extends Activity {
                 "• EXE Consent Gate: Always On\n" +
                 "• Hidden Telemetry: Disabled\n" +
                 "• Mode A Note: Windows internal ACLs/containers are not enforced\n" +
-                "• Current Version: PocketPCX v6.1.2 (Build 15)",
+                "• Current Version: PocketPCX v6.1.3 (Build 16)",
                 11, UiKit.MUTED, false));
         Button updBtn = UiKit.secondaryButton(this, "Open Update Manager");
         updBtn.setOnClickListener(v -> startActivity(new android.content.Intent(this, UpdateManagerActivity.class)));
@@ -252,7 +252,7 @@ public class SettingsActivity extends Activity {
         LinearLayout aboutCard = UiKit.card(this);
         aboutCard.addView(UiKit.text(this, "About & Open Source Credits", 13, UiKit.TEXT, true));
         aboutCard.addView(UiKit.text(this,
-                "PocketPCX v6.1.2 (Build 15) • com.pocketpcx.desktop\n" +
+                "PocketPCX v6.1.3 (Build 16) • com.pocketpcx.desktop\n" +
                 "Based on PocketNT, https://github.com/everettjf/PocketNT\n" +
                 "Licensed under GNU GPL v3.0 + Section 7 Additional Terms.",
                 11, UiKit.MUTED, false));

@@ -309,7 +309,7 @@ for bin in qemu-system-aarch64 qemu-system-x86_64 qemu-img; do
   chmod +x "$PACK_STAGE/$bin"
 done
 
-# Real open-source firmware from QEMU's pc-bios/
+# Real open-source firmware & option ROMs from QEMU's pc-bios/
 PCB="$BLD/qemu-src/pc-bios"
 if [[ -f "$PCB/edk2-aarch64-code.fd.bz2" ]]; then
   bunzip2 -c "$PCB/edk2-aarch64-code.fd.bz2" > "$PACK_STAGE/QEMU_EFI.fd"
@@ -317,8 +317,11 @@ fi
 if [[ -f "$PCB/edk2-x86_64-code.fd.bz2" ]]; then
   bunzip2 -c "$PCB/edk2-x86_64-code.fd.bz2" > "$PACK_STAGE/OVMF_CODE.fd"
 fi
-[[ -f "$PCB/bios-256k.bin" ]] && cp "$PCB/bios-256k.bin" "$PACK_STAGE/bios.bin"
-[[ -f "$PCB/vgabios-stdvga.bin" ]] && cp "$PCB/vgabios-stdvga.bin" "$PACK_STAGE/vgabios-stdvga.bin"
+for rom in bios.bin bios-256k.bin vgabios.bin vgabios-stdvga.bin vgabios-ramfb.bin \
+           efi-e1000.rom efi-e1000e.rom efi-virtio.rom pxe-e1000.rom pxe-virtio.rom \
+           kvmvapic.bin linuxboot_dma.bin multiboot_dma.bin; do
+  [[ -f "$PCB/$rom" ]] && cp "$PCB/$rom" "$PACK_STAGE/$rom"
+done
 
 cat > "$PACK_STAGE/README-ENGINE-PACK.txt" <<EOF
 PocketPCX v5.0 Mode B — Android ARM64 QEMU ${QEMU_VER} Engine Pack

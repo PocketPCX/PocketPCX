@@ -31,7 +31,7 @@ import org.json.JSONObject;
 import java.io.File;
 import java.util.List;
 
-/** PocketPCX v6.1.2 Main Dashboard — Dual-engine ARM64 PC platform hub. */
+/** PocketPCX v6.1.3 Main Dashboard — Dual-engine ARM64 PC platform hub. */
 public class HomeActivity extends Activity {
     private LinearLayout body;
     private LinearLayout bgDlBanner;
@@ -97,7 +97,7 @@ public class HomeActivity extends Activity {
     }
 
     private void render() {
-        body = UiKit.pageRoot(this, "PocketPCX", "v6.1.2  •  ARM64 PC Platform");
+        body = UiKit.pageRoot(this, "PocketPCX", "v6.1.3  •  ARM64 PC Platform");
 
         boolean hasRootfs = new File(SandboxPaths.rootfsDir(this), "Windows/System32/ntdll.dll").exists();
         boolean hasQemu = SandboxPaths.hasQemuBinary(this, "x86_64") || SandboxPaths.hasQemuBinary(this, "aarch64");
