@@ -35,7 +35,7 @@ public class UpdateManagerActivity extends Activity {
                 Color.parseColor("#112645"), Color.parseColor("#0A1322"), Color.parseColor("#2A4978"));
         hero.addView(UiKit.badge(this, "CURRENT • v" + currentVersion, UiKit.OK));
         hero.addView(UiKit.spacer(this, 8));
-        hero.addView(UiKit.text(this, "PocketPCX v" + currentVersion + " (Build 22)", 20, Color.WHITE, true));
+        hero.addView(UiKit.text(this, "PocketPCX v" + currentVersion + " (Build 23)", 20, Color.WHITE, true));
         TextView status = UiKit.text(this,
                 "In-app update prompts with multi-version changelogs and direct HTTPS APK installation. Your Windows files stay untouched.",
                 12, Color.parseColor("#C2D1E8"), false);
@@ -126,11 +126,12 @@ public class UpdateManagerActivity extends Activity {
         body.addView(ghCard);
 
         LinearLayout notes = UiKit.card(this);
-        notes.addView(UiKit.text(this, "What's New in v6.3.2", 14, UiKit.TEXT, true));
+        notes.addView(UiKit.text(this, "What's New in v6.4.0", 14, UiKit.TEXT, true));
         notes.addView(UiKit.text(this,
-                "• New one-tap Taskbar tile inside ≡ → More Tools: opens the Windows taskbar menu right away so you can toggle \"Icons in the middle\" (Center ↔ Left) in one tap\n" +
-                "• You can also long-press (right-click) any empty spot or the clock on the taskbar anytime\n" +
-                "• Includes all v6.3.1 & v6.3.0 features: Android 16 W^X-safe built-in QEMU 9.2.0, automatic in-app update dialog, multi-version changelog, and direct HTTPS APK installer",
+                "• New Root & Shizuku Power Tools (Tools & Advanced, Settings, and ≡ → More Tools → Root Tools): detects real Android su, OmniShizuku, Shizuku, Shizuku+, and Wireless Debugging\n" +
+                "• Android 12–16 Phantom Process Killer Fix: copyable ADB/rish commands + confirmation-gated root apply (when rooted) to stop heavy Windows/QEMU sessions from being killed\n" +
+                "• Improved Taskbar Center (Icons in the middle): reliable timed right-click shortcut inside both ≡ → More Tools → Taskbar and Display Settings\n" +
+                "• In-Desktop Updates: new Updates tile inside ≡ → More Tools + fixed update caching so updates pop up reliably inside Windows too",
                 12, UiKit.MUTED, false));
         body.addView(notes);
     }

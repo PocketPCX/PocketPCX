@@ -35,10 +35,13 @@ public final class GitHubUpdateChecker {
     private static final Pattern REPO_PAT = Pattern.compile("^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$");
 
     public static final String DEFAULT_REPO = "PocketPCX/PocketPCX";
-    public static final String FALLBACK_VERSION = "6.3.2";
+    public static final String DEFAULT_RELEASES_URL = "https://github.com/PocketPCX/PocketPCX/releases/latest";
+    public static final String FALLBACK_VERSION = "6.4.0";
 
     private static volatile boolean dismissedThisSession = false;
-    private static volatile boolean autoCheckStartedThisSession = false;
+    private static volatile boolean checkInFlight = false;
+    private static volatile ReleaseInfo cachedLatestInfo = null;
+    private static volatile long lastSuccessMsInMemory = 0L;
 
     public static final class ReleaseEntry {
         public final String tag;
@@ -114,6 +117,8 @@ public final class GitHubUpdateChecker {
         String r = repo == null ? "" : repo.trim();
         if (!r.isEmpty() && !REPO_PAT.matcher(r).matches()) return false;
         ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putString(KEY_REPO, r).apply();
+        cachedLatestInfo = null;
+        lastSuccessMsInMemory = 0L;
         return true;
     }
 
@@ -152,16 +157,46 @@ public final class GitHubUpdateChecker {
         return dismissedThisSession;
     }
 
-    public static boolean shouldRunAutoCheck(Context ctx) {
-        if (!isAutoCheckEnabled(ctx) || dismissedThisSession || autoCheckStartedThisSession) return false;
+    public static ReleaseInfo getCachedUpdate(String currentVersion) {
+        ReleaseInfo c = cachedLatestInfo;
+        if (c == null || !c.ok || !c.updateAvailable) return null;
+        if (compareVersions(c.tag, currentVersion) <= 0) return null;
+        return c;
+    }
+
+    public static boolean tryBeginAutoCheck(Context ctx) {
+        if (!isAutoCheckEnabled(ctx) || dismissedThisSession || checkInFlight) return false;
         String repo = getRepo(ctx);
         if (repo == null || !REPO_PAT.matcher(repo.trim()).matches()) return false;
-        long last = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).getLong(KEY_LAST_CHECK_MS, 0L);
         long now = System.currentTimeMillis();
+        long last = Math.max(lastSuccessMsInMemory,
+                ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).getLong(KEY_LAST_CHECK_MS, 0L));
         if (last > 0 && now - last < AUTO_CHECK_COOLDOWN_MS) return false;
-        autoCheckStartedThisSession = true;
-        ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putLong(KEY_LAST_CHECK_MS, now).apply();
+        checkInFlight = true;
         return true;
+    }
+
+    public static void finishAutoCheck(Context ctx, ReleaseInfo info) {
+        checkInFlight = false;
+        if (info != null && info.ok) {
+            cachedLatestInfo = info;
+            long now = System.currentTimeMillis();
+            lastSuccessMsInMemory = now;
+            if (ctx != null) {
+                ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putLong(KEY_LAST_CHECK_MS, now).apply();
+            }
+        }
+    }
+
+    public static void recordManualResult(Context ctx, ReleaseInfo info) {
+        if (info != null && info.ok) {
+            cachedLatestInfo = info;
+            long now = System.currentTimeMillis();
+            lastSuccessMsInMemory = now;
+            if (ctx != null) {
+                ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putLong(KEY_LAST_CHECK_MS, now).apply();
+            }
+        }
     }
 
     public static String formatVersionDisplay(String tag) {

@@ -611,6 +611,14 @@ public class DesktopHostActivity extends Activity {
                 "Taskbar", "CENTER", QuickControlDialog.ICON_TASKBAR,
                 0xFF0E7490, 0xFF22D3EE, false, !modeB, this::openTaskbarAlignMenu));
         more.add(new QuickControlDialog.TileItem(
+                "Updates", "CHECK", QuickControlDialog.ICON_UPDATE,
+                0xFF059669, 0xFF34D399, false, true, () -> com.pocketpcx.desktop.updates.UpdateDialog.checkAndShowIfAvailable(
+                        this, com.pocketpcx.desktop.updates.GitHubUpdateChecker.getInstalledVersion(this), true)));
+        more.add(new QuickControlDialog.TileItem(
+                "Root Tools", "SHIZUKU", QuickControlDialog.ICON_SHIELD,
+                0xFF4F46E5, 0xFF818CF8, false, true,
+                () -> startActivity(new Intent(this, com.pocketpcx.desktop.ui.ShizukuPowerActivity.class))));
+        more.add(new QuickControlDialog.TileItem(
                 "Restart PC", null, QuickControlDialog.ICON_RESTART,
                 0xFFB45309, 0xFFFBBF24, false, true, this::triggerReset));
         more.add(new QuickControlDialog.TileItem(
@@ -643,11 +651,17 @@ public class DesktopHostActivity extends Activity {
         final int tx = Math.max(edge + 8, guestW - edge - Math.round(54f * scale));
         final int ty = Math.max(0, guestH - Math.max(12, Math.round(20f * scale)));
         root.postDelayed(() -> {
+            if (ntLink != null) ntLink.pointer(tx, ty, 0);
+        }, 200);
+        root.postDelayed(() -> {
+            if (ntLink != null) ntLink.pointer(tx, ty, 2);
+        }, 245);
+        root.postDelayed(() -> {
             if (ntLink != null) {
-                ntLink.click(tx, ty, 2);
+                ntLink.pointer(tx, ty, 0);
                 Toast.makeText(this, "Tap \"Icons in the middle\" to toggle Left / Center", Toast.LENGTH_LONG).show();
             }
-        }, 160);
+        }, 325);
     }
 
     private void showThemePickerDialog() {
@@ -1187,6 +1201,16 @@ public class DesktopHostActivity extends Activity {
         });
         form.addView(edgeSeek);
 
+        final AlertDialog[] dispRef = new AlertDialog[1];
+        if (!modeB) {
+            Button tbCenterBtn = UiKit.secondaryButton(this, "Center / Left Taskbar Icons (Taskbar Menu)");
+            tbCenterBtn.setOnClickListener(v -> {
+                if (dispRef[0] != null) dispRef[0].dismiss();
+                openTaskbarAlignMenu();
+            });
+            form.addView(tbCenterBtn);
+        }
+
         // Checkboxes (matching PocketNT display settings)
         CheckBox cbSmooth = makeCheck("Smooth scaling when zoomed", draft.smoothScale);
         CheckBox cbStretch = makeCheck("Stretch picture over whole screen", draft.stretch);
@@ -1203,7 +1227,7 @@ public class DesktopHostActivity extends Activity {
 
         String orientTitle = "portrait".equals(displayPrefs.orientation) ? "Portrait"
                 : "auto".equals(displayPrefs.orientation) ? "Auto" : "Landscape";
-        new AlertDialog.Builder(this)
+        dispRef[0] = new AlertDialog.Builder(this)
                 .setTitle("Display  •  " + orientTitle)
                 .setView(sv)
                 .setPositiveButton("Apply", (d, w) -> {

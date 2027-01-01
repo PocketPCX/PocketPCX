@@ -32,6 +32,10 @@ public class ToolsActivity extends Activity {
                "Browser", "Web & HTTPS", "◉", "#0E2D4D", () -> open(BrowserActivity.class));
         addRow("Diagnostics", "Probe & Logs", "⌕", "#24324A", () -> open(DiagnosticsActivity.class),
                "Updates", "GitHub Releases", "↓", "#163829", () -> open(UpdateManagerActivity.class));
+
+        body.addView(UiKit.sectionHeader(this, "Power & Host Control"));
+        addRow("Root & Shizuku", "OmniShizuku & ADB Fix", "◈", "#2C2454", () -> open(ShizukuPowerActivity.class),
+               "Settings", "Theme, Cursor & Backup", "☰", "#1D2638", () -> open(SettingsActivity.class));
     }
 
     private void open(Class<?> cls) {

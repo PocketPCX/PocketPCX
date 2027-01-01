@@ -52,6 +52,8 @@ public final class QuickControlDialog {
     public static final int ICON_STOP = 19;
     public static final int ICON_THEME = 20;
     public static final int ICON_TASKBAR = 21;
+    public static final int ICON_UPDATE = 22;
+    public static final int ICON_SHIELD = 23;
 
     public static final class TileItem {
         public final String label;
@@ -647,6 +649,29 @@ public final class QuickControlDialog {
                     c.drawCircle(9.2f * s, 16.6f * s, 0.9f * s, pf);
                     c.drawCircle(12.0f * s, 16.6f * s, 0.9f * s, pf);
                     c.drawCircle(14.8f * s, 16.6f * s, 0.9f * s, pf);
+                    break;
+                case ICON_UPDATE:
+                    // Clean downward arrow into bottom tray
+                    c.drawLine(12 * s, 4.5f * s, 12 * s, 14.8f * s, p);
+                    path.reset();
+                    path.moveTo(7.8f * s, 11 * s);
+                    path.lineTo(12 * s, 15.2f * s);
+                    path.lineTo(16.2f * s, 11 * s);
+                    c.drawPath(path, p);
+                    c.drawLine(5 * s, 19 * s, 19 * s, 19 * s, p);
+                    break;
+                case ICON_SHIELD:
+                    // Shield outline with small inner dot (Root & Shizuku tools)
+                    path.reset();
+                    path.moveTo(12 * s, 3.8f * s);
+                    path.lineTo(19 * s, 6.6f * s);
+                    path.lineTo(19 * s, 12.2f * s);
+                    path.quadTo(19 * s, 17.6f * s, 12 * s, 20.4f * s);
+                    path.quadTo(5 * s, 17.6f * s, 5 * s, 12.2f * s);
+                    path.lineTo(5 * s, 6.6f * s);
+                    path.close();
+                    c.drawPath(path, p);
+                    c.drawCircle(12 * s, 11.8f * s, 1.5f * s, pf);
                     break;
                 default:
                     c.drawCircle(12 * s, 12 * s, 5 * s, p);

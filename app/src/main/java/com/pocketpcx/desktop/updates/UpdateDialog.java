@@ -57,15 +57,44 @@ public final class UpdateDialog {
     public static void checkAndShowIfAvailable(Activity activity, String currentVersion,
                                                boolean ignoreSkipAndDismiss) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        if (!ignoreSkipAndDismiss && !GitHubUpdateChecker.shouldRunAutoCheck(activity)) return;
+        if (!ignoreSkipAndDismiss) {
+            if (GitHubUpdateChecker.isDismissedThisSession()) return;
+            GitHubUpdateChecker.ReleaseInfo cached = GitHubUpdateChecker.getCachedUpdate(currentVersion);
+            if (cached != null) {
+                if (!GitHubUpdateChecker.isVersionSkipped(activity, cached.tag)) {
+                    show(activity, cached, currentVersion);
+                }
+                return;
+            }
+            if (!GitHubUpdateChecker.tryBeginAutoCheck(activity)) return;
+        }
         final String repo = GitHubUpdateChecker.getRepo(activity);
-        if (repo == null || repo.trim().isEmpty()) return;
+        if (repo == null || repo.trim().isEmpty()) {
+            if (!ignoreSkipAndDismiss) GitHubUpdateChecker.finishAutoCheck(activity, null);
+            return;
+        }
 
         new Thread(() -> {
             GitHubUpdateChecker.ReleaseInfo info = GitHubUpdateChecker.checkUpdates(repo, currentVersion);
-            if (!info.ok || !info.updateAvailable) return;
+            if (!ignoreSkipAndDismiss) {
+                GitHubUpdateChecker.finishAutoCheck(activity, info);
+            } else {
+                GitHubUpdateChecker.recordManualResult(activity, info);
+            }
             activity.runOnUiThread(() -> {
                 if (activity.isFinishing() || activity.isDestroyed()) return;
+                if (!info.ok) {
+                    if (ignoreSkipAndDismiss) {
+                        Toast.makeText(activity, "Update check failed: " + info.error, Toast.LENGTH_LONG).show();
+                    }
+                    return;
+                }
+                if (!info.updateAvailable) {
+                    if (ignoreSkipAndDismiss) {
+                        Toast.makeText(activity, "You're up to date (v" + currentVersion + ")", Toast.LENGTH_SHORT).show();
+                    }
+                    return;
+                }
                 if (!ignoreSkipAndDismiss) {
                     if (GitHubUpdateChecker.isDismissedThisSession()) return;
                     if (GitHubUpdateChecker.isVersionSkipped(activity, info.tag)) return;
@@ -125,10 +154,14 @@ public final class UpdateDialog {
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         card.addView(title);
 
-        // Safety reassurance subtitle
+        // Safety reassurance subtitle + clear download source hint
+        boolean hasDirectApk = info.apkUrl != null && !info.apkUrl.isEmpty();
         TextView sub = new TextView(activity);
-        sub.setText("You have " + curVer + ". Windows and your files stay. Installing ends Windows, so save your work there first.");
-        sub.setTextSize(13.5f);
+        sub.setText("You have " + curVer + ". Windows and your files stay. Installing ends Windows, so save your work there first.\n"
+                + (hasDirectApk
+                    ? ("Direct APK download ready" + (info.apkSizeBytes > 0 ? " (" + UiKit.formatBytes(info.apkSizeBytes) + ")" : "") + ".")
+                    : "Tap Update to open the GitHub Release page and download the .apk under Assets."));
+        sub.setTextSize(13.2f);
         sub.setTextColor(Color.parseColor("#D0D0D0"));
         sub.setLineSpacing(0f, 1.22f);
         LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
@@ -349,8 +382,10 @@ public final class UpdateDialog {
 
     private static void startUpdateFlow(Activity activity, GitHubUpdateChecker.ReleaseInfo info, String currentVersion) {
         if (info.apkUrl == null || info.apkUrl.isEmpty()) {
-            // No direct APK asset attached on GitHub yet — open release page in browser cleanly
-            openUrl(activity, info.htmlUrl);
+            String url = (info.htmlUrl != null && !info.htmlUrl.isEmpty())
+                    ? info.htmlUrl
+                    : GitHubUpdateChecker.DEFAULT_RELEASES_URL;
+            openUrl(activity, url);
             return;
         }
         downloadAndInstall(activity, info, currentVersion);
