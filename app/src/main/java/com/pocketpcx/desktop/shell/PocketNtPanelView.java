@@ -318,6 +318,40 @@ public final class PocketNtPanelView extends View {
         return touchpadMode;
     }
 
+    /** Sends a real Windows wheel scroll notch (+120 up, -120 down) at the current cursor. */
+    public void sendScrollWheel(int delta) {
+        if (link == null || delta == 0) return;
+        link.pointer(Math.round(cursorXf), Math.round(cursorYf), 0);
+        link.wheel(delta);
+    }
+
+    /** Sends a real Windows Left click at the current cursor position with optional click ripple. */
+    public void sendLeftClick() {
+        if (link == null) return;
+        int gx = Math.round(cursorXf), gy = Math.round(cursorYf);
+        showLocalCursor = true;
+        link.click(gx, gy, BTN_LEFT);
+        if (cursorClickRipple) triggerRippleAtGuest(gx, gy, false);
+        invalidate();
+    }
+
+    /** Sends a real Windows Right click (context menu) at the current cursor position. */
+    public void sendRightClick() {
+        if (link == null) return;
+        int gx = Math.round(cursorXf), gy = Math.round(cursorYf);
+        showLocalCursor = true;
+        link.click(gx, gy, BTN_RIGHT);
+        if (cursorClickRipple) triggerRippleAtGuest(gx, gy, true);
+        invalidate();
+    }
+
+    private void triggerRippleAtGuest(int gx, int gy, boolean right) {
+        rippleGx = gx;
+        rippleGy = gy;
+        rippleRight = right;
+        rippleStartMs = android.os.SystemClock.uptimeMillis();
+    }
+
     public void setStretched(boolean on) {
         stretched = on;
         invalidate();

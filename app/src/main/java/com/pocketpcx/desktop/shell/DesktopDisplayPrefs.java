@@ -40,6 +40,11 @@ public final class DesktopDisplayPrefs {
     public int cursorFlashSizeDp = 64;       // 36..120 dp
     public int cursorFlashAlpha = 55;        // 25..90 %
     public boolean cursorClickRipple = true; // Animated ring on tap/click
+    // Unique vertical Tactile Scroll & Mouse Capsule
+    public boolean scrollRailEnabled = true;
+    public boolean scrollRailRight = true;
+    public float scrollRailYFraction = 0.24f;
+    public boolean scrollRailCollapsed = false;
 
     public static boolean isLowEndDevice(Context ctx) {
         android.app.ActivityManager am = (android.app.ActivityManager) ctx.getSystemService(Context.ACTIVITY_SERVICE);
@@ -87,6 +92,10 @@ public final class DesktopDisplayPrefs {
         p.cursorFlashSizeDp = Math.max(36, Math.min(120, sp.getInt("cursorFlashSizeDp", 64)));
         p.cursorFlashAlpha = Math.max(25, Math.min(90, sp.getInt("cursorFlashAlpha", 55)));
         p.cursorClickRipple = sp.getBoolean("cursorClickRipple", true);
+        p.scrollRailEnabled = sp.getBoolean("scrollRailEnabled", true);
+        p.scrollRailRight = sp.getBoolean("scrollRailRight", true);
+        p.scrollRailYFraction = Math.max(0.06f, Math.min(0.82f, sp.getFloat("scrollRailYFraction", 0.24f)));
+        p.scrollRailCollapsed = sp.getBoolean("scrollRailCollapsed", false);
         return p;
     }
 
@@ -117,6 +126,10 @@ public final class DesktopDisplayPrefs {
                 .putInt("cursorFlashSizeDp", Math.max(36, Math.min(120, cursorFlashSizeDp)))
                 .putInt("cursorFlashAlpha", Math.max(25, Math.min(90, cursorFlashAlpha)))
                 .putBoolean("cursorClickRipple", cursorClickRipple)
+                .putBoolean("scrollRailEnabled", scrollRailEnabled)
+                .putBoolean("scrollRailRight", scrollRailRight)
+                .putFloat("scrollRailYFraction", Math.max(0.06f, Math.min(0.82f, scrollRailYFraction)))
+                .putBoolean("scrollRailCollapsed", scrollRailCollapsed)
                 .apply();
     }
 

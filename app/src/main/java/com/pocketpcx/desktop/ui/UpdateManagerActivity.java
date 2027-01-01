@@ -35,7 +35,7 @@ public class UpdateManagerActivity extends Activity {
                 Color.parseColor("#112645"), Color.parseColor("#0A1322"), Color.parseColor("#2A4978"));
         hero.addView(UiKit.badge(this, "CURRENT • v" + currentVersion, UiKit.OK));
         hero.addView(UiKit.spacer(this, 8));
-        hero.addView(UiKit.text(this, "PocketPCX v" + currentVersion + " (Build 30)", 20, Color.WHITE, true));
+        hero.addView(UiKit.text(this, "PocketPCX v" + currentVersion + " (Build 31)", 20, Color.WHITE, true));
         TextView status = UiKit.text(this,
                 "In-app update prompts with multi-version changelogs and direct HTTPS APK installation. Your Windows files stay untouched.",
                 12, Color.parseColor("#C2D1E8"), false);
@@ -126,14 +126,13 @@ public class UpdateManagerActivity extends Activity {
         body.addView(ghCard);
 
         LinearLayout notes = UiKit.card(this);
-        notes.addView(UiKit.text(this, "What's New in v6.4.7", 14, UiKit.TEXT, true));
+        notes.addView(UiKit.text(this, "What's New in v6.4.8", 14, UiKit.TEXT, true));
         notes.addView(UiKit.text(this,
-                "• Fixed QEMU 'could not load PC BIOS OVMF_CODE.fd' exit (1): switched both OVMF_CODE.fd and QEMU_EFI.fd to pflash inside internal ext4 storage and blocked stale UEFI_AAVMF on x86_64\n" +
-                "• Fixed Kali Linux ARM64 networking: ARM64 Mode B now always uses virtio-net-pci so Kali NetInst gets internet/DHCP cleanly\n" +
-                "• Added 1-tap Kali Linux disk auto-setup (KaliSetupHelper): creates a 20 GB dynamic QCOW2 disk (~256 KB initially) & lets you pick Installer vs Installed Disk from Home, Virtual PC, or OS Download Hub\n" +
-                "• Fixed Mode B Keyboard & Touch: added floating ⌨ button, KBD/SPC/BKSP keys, real CTRL/ALT latches, and fixed Enter/Backspace/Tab/Esc/Arrow/F1–F12 X11 keysyms\n" +
-                "• Extended ARM64 UEFI VNC (90s) & QMP (75s) startup timeouts with honest 'Booting ARM64 UEFI (20–60s)...' status pill\n" +
-                "• Preserves v6.4.6 Start Menu username (POCKETPCX_USERNAME) and 1-page Windows 11 Setup (OOBE)",
+                "• New unique Vertical Tactile Scroll & Mouse Capsule (ScrollCapsuleView): slim frosted vertical edge rail with engraved roller track, glowing puck, haptic ticks, inertial momentum glide, ▲/▼ nudge buttons, and micro L | R click strip\n" +
+                "• Works in BOTH Mode A (Windows 11) and Mode B (QEMU / Kali Linux via RFB wheel bits 8/16 & L/R clicks)\n" +
+                "• Drag top ⠿ grip anywhere to snap magnetically to Left or Right edge; double-tap ⠿ to tuck into a tiny bezel tab (↕); auto-dims when idle\n" +
+                "• Toggle ON/OFF anytime in ≡ → More Tools → Scroll Rail; also enabled Keyboard tile inside Mode B quick menu\n" +
+                "• Includes all v6.4.7 fixes: OVMF/AAVMF pflash boot, virtio-net-pci, 1-tap Kali disk setup, Mode B keysyms & crash logger",
                 12, UiKit.MUTED, false));
         body.addView(notes);
     }

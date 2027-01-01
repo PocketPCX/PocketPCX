@@ -114,6 +114,7 @@ public class DesktopHostActivity extends Activity {
     private TextView mouseToggleFab;
     private TextView menuFab;
     private View gameOverlay;
+    private ScrollCapsuleView scrollCapsule;
     private boolean thermalWarned = false;
     private Button actionCtaBtn;
 
@@ -124,6 +125,8 @@ public class DesktopHostActivity extends Activity {
     private String soundTapSockName;
     private volatile Bitmap lastFrame;
     private volatile long modeBFrameSeq = 0L;
+    private volatile int modeBLastX = 320;
+    private volatile int modeBLastY = 240;
     private final Rect modeBDstRect = new Rect();
     private final java.util.concurrent.ExecutorService modeBInputExec =
             java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
@@ -465,6 +468,11 @@ public class DesktopHostActivity extends Activity {
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         applyImmersiveMode();
+        if (scrollCapsule != null && root != null) {
+            root.postDelayed(() -> {
+                if (scrollCapsule != null) scrollCapsule.applyLayoutParams();
+            }, 200L);
+        }
         if (!modeB && ntLink != null && ntLink.isConnected()) {
             applyRotatedGuestSize();
             // Android 11+ getCurrentWindowMetrics() can lag by one frame right after rotation
@@ -552,8 +560,11 @@ public class DesktopHostActivity extends Activity {
                 }));
         primary.add(new QuickControlDialog.TileItem(
                 "Keyboard", null, QuickControlDialog.ICON_KEYBOARD,
-                0xFF1D4ED8, 0xFF3B82F6, false, !modeB,
-                () -> { if (panelView != null) panelView.showSoftKeyboard(); }));
+                0xFF1D4ED8, 0xFF3B82F6, false, true,
+                () -> {
+                    if (!modeB) { if (panelView != null) panelView.showSoftKeyboard(); }
+                    else { softKeyBar.setVisibility(View.VISIBLE); toggleSoftKeyboardModeB(); }
+                }));
         primary.add(new QuickControlDialog.TileItem(
                 tp ? "Touchpad" : "Mouse", tp ? "ON" : null, QuickControlDialog.ICON_MOUSE,
                 0xFF6D28D9, 0xFFA855F7, tp, !modeB, this::toggleTouchpad));
@@ -580,6 +591,10 @@ public class DesktopHostActivity extends Activity {
                 0xFF3730A3, 0xFF6366F1, isPaused, true, this::togglePause));
 
         List<QuickControlDialog.TileItem> more = new ArrayList<>();
+        more.add(new QuickControlDialog.TileItem(
+                "Scroll Rail", displayPrefs.scrollRailEnabled ? "ON" : "OFF",
+                QuickControlDialog.ICON_MOUSE,
+                0xFF0284C7, 0xFF38BDF8, displayPrefs.scrollRailEnabled, true, this::toggleScrollCapsule));
         more.add(new QuickControlDialog.TileItem(
                 "Built-in Apps", null, QuickControlDialog.ICON_BUILTIN,
                 0xFF1D4ED8, 0xFF3B82F6, false, !modeB, this::showBuiltinAppsDialog));
@@ -2101,6 +2116,89 @@ public class DesktopHostActivity extends Activity {
         } catch (Throwable ignored) { }
     }
 
+    private void initScrollCapsule() {
+        scrollCapsule = new ScrollCapsuleView(this);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                UiKit.dp(this, 42), UiKit.dp(this, 212), Gravity.TOP | Gravity.END);
+        scrollCapsule.setLayoutParams(lp);
+        scrollCapsule.configure(displayPrefs.scrollRailRight, displayPrefs.scrollRailYFraction, displayPrefs.scrollRailCollapsed);
+        scrollCapsule.setVisibility(displayPrefs.scrollRailEnabled ? View.VISIBLE : View.GONE);
+        scrollCapsule.setListener(new ScrollCapsuleView.Listener() {
+            @Override
+            public void onScroll(int wheelDelta) {
+                if (!modeB) {
+                    if (panelView != null) panelView.sendScrollWheel(wheelDelta);
+                } else {
+                    final VncClient vncRef = vnc;
+                    if (vncRef == null) return;
+                    final int gx = Math.max(0, Math.min(Math.max(1, guestW - 1), modeBLastX));
+                    final int gy = Math.max(0, Math.min(Math.max(1, guestH - 1), modeBLastY));
+                    final int btn = wheelDelta > 0 ? 8 : 16; // RFB wheel up = bit 3 (8), down = bit 4 (16)
+                    postModeBInput(() -> {
+                        vncRef.sendPointer(gx, gy, btn);
+                        vncRef.sendPointer(gx, gy, 0);
+                    });
+                }
+            }
+
+            @Override
+            public void onLeftClick() {
+                if (!modeB) {
+                    if (panelView != null) panelView.sendLeftClick();
+                } else {
+                    final VncClient vncRef = vnc;
+                    if (vncRef == null) return;
+                    final int gx = Math.max(0, Math.min(Math.max(1, guestW - 1), modeBLastX));
+                    final int gy = Math.max(0, Math.min(Math.max(1, guestH - 1), modeBLastY));
+                    postModeBInput(() -> {
+                        vncRef.sendPointer(gx, gy, 1);
+                        vncRef.sendPointer(gx, gy, 0);
+                    });
+                }
+            }
+
+            @Override
+            public void onRightClick() {
+                if (!modeB) {
+                    if (panelView != null) panelView.sendRightClick();
+                } else {
+                    final VncClient vncRef = vnc;
+                    if (vncRef == null) return;
+                    final int gx = Math.max(0, Math.min(Math.max(1, guestW - 1), modeBLastX));
+                    final int gy = Math.max(0, Math.min(Math.max(1, guestH - 1), modeBLastY));
+                    postModeBInput(() -> {
+                        vncRef.sendPointer(gx, gy, 4); // RFB right button = bit 2 (4)
+                        vncRef.sendPointer(gx, gy, 0);
+                    });
+                }
+            }
+
+            @Override
+            public void onPositionChanged(boolean alignRight, float yFraction, boolean collapsed) {
+                displayPrefs.scrollRailRight = alignRight;
+                displayPrefs.scrollRailYFraction = yFraction;
+                displayPrefs.scrollRailCollapsed = collapsed;
+                displayPrefs.save(DesktopHostActivity.this);
+            }
+        });
+        root.addView(scrollCapsule);
+        root.post(() -> { if (scrollCapsule != null) scrollCapsule.applyLayoutParams(); });
+    }
+
+    private void toggleScrollCapsule() {
+        displayPrefs.scrollRailEnabled = !displayPrefs.scrollRailEnabled;
+        if (displayPrefs.scrollRailEnabled) displayPrefs.scrollRailCollapsed = false;
+        displayPrefs.save(this);
+        if (scrollCapsule != null) {
+            scrollCapsule.configure(displayPrefs.scrollRailRight, displayPrefs.scrollRailYFraction, displayPrefs.scrollRailCollapsed);
+            scrollCapsule.setVisibility(displayPrefs.scrollRailEnabled ? View.VISIBLE : View.GONE);
+            if (displayPrefs.scrollRailEnabled) scrollCapsule.wake();
+        }
+        Toast.makeText(this, displayPrefs.scrollRailEnabled
+                ? "Scroll Rail ON — drag ⠿ to move, double-tap ⠿ to tuck"
+                : "Scroll Rail hidden (re-enable in ≡ → More Tools)", Toast.LENGTH_SHORT).show();
+    }
+
     private boolean handleTouchModeB(View v, MotionEvent e) {
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN) v.requestFocus();
         if (vnc == null || v.getWidth() == 0 || v.getHeight() == 0) return false;
@@ -2112,6 +2210,8 @@ public class DesktopHostActivity extends Activity {
         float ny = Math.max(0f, Math.min(1f, (e.getY() - top) / (float) Math.max(1, dh)));
         final int gx = Math.round(nx * Math.max(1, guestW - 1));
         final int gy = Math.round(ny * Math.max(1, guestH - 1));
+        modeBLastX = gx;
+        modeBLastY = gy;
         final int act = e.getActionMasked();
         final int mask = (act == MotionEvent.ACTION_DOWN || act == MotionEvent.ACTION_MOVE) ? 1 : 0;
         final VncClient vncRef = vnc;

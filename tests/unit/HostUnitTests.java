@@ -253,6 +253,11 @@ public final class HostUnitTests {
                     "app/src/main/assets/firmware/QEMU_EFI.fd"));
             check("OVMF_CODE.fd has _FVH signature", ovmf.length > 0x100 && new String(ovmf, 0x28, 4, StandardCharsets.US_ASCII).equals("_FVH"));
             check("QEMU_EFI.fd is 64 MiB with _FVH signature", aavmf.length == 67108864 && new String(aavmf, 0x1028, 4, StandardCharsets.US_ASCII).equals("_FVH"));
+            check("ScrollCapsuleView wired to Mode A wheel and Mode B RFB 8/16",
+                    hostSrc.contains("panelView.sendScrollWheel(wheelDelta)")
+                            && hostSrc.contains("wheelDelta > 0 ? 8 : 16")
+                            && java.nio.file.Files.exists(java.nio.file.Paths.get(
+                                    "app/src/main/java/com/pocketpcx/desktop/shell/ScrollCapsuleView.java")));
         }
 
         // Cleanup
