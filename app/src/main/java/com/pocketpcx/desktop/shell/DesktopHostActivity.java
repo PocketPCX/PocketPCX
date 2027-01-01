@@ -1807,8 +1807,10 @@ public class DesktopHostActivity extends Activity {
                 pb.environment().put("POCKETNT_LOGTIME", "1");
                 String oobeTz = com.pocketpcx.desktop.oobe.WindowsOobePrefs.getTimezoneId(this);
                 String oobeKb = com.pocketpcx.desktop.oobe.WindowsOobePrefs.getKeyboardKlid(this);
+                String oobeUser = com.pocketpcx.desktop.oobe.WindowsOobePrefs.getDisplayUsername(this);
                 if (oobeTz != null && !oobeTz.isEmpty()) pb.environment().put("TZ", oobeTz);
                 if (oobeKb != null && !oobeKb.isEmpty()) pb.environment().put("POCKETNT_KEYBOARD", oobeKb);
+                if (oobeUser != null && !oobeUser.isEmpty()) pb.environment().put("POCKETPCX_USERNAME", oobeUser);
                 soundTapSockName = "pocketpcx.audio." + android.os.Process.myPid() + "." + System.nanoTime();
                 pb.environment().put("POCKETPCX_SOUND_TAP", soundTapSockName);
                 if (disableGpu) pb.environment().put("POCKETNT_GPU", "0");
@@ -1873,6 +1875,11 @@ public class DesktopHostActivity extends Activity {
         }
         if (!hasIso && !hasDisk) {
             appendLog("[Mode B] No ISO or disk attached — booting SeaBIOS / UEFI screen.");
+            appendLog("• Tip: Kali Linux 2026.4 ARM64 (583 MB) is available in OS Download Hub (real root inside QEMU).");
+            showCenterAction("Download Kali Linux / OS Hub →", v -> {
+                startActivity(new Intent(this, OsDownloadHubActivity.class));
+                finish();
+            });
         }
 
         lastFrame = null;

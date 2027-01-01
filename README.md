@@ -1,6 +1,6 @@
 # PocketPCX (`com.pocketpcx.desktop`)
 
-**Version**: `6.4.5` (`versionCode=28`) | **ABI**: `arm64-v8a` | **License**: **GNU GPL v3.0-or-later** + Section 7 Additional Terms
+**Version**: `6.4.6` (`versionCode=29`) | **ABI**: `arm64-v8a` | **License**: **GNU GPL v3.0-or-later** + Section 7 Additional Terms
 
 > **Open Source Attribution**: **Based on PocketNT, https://github.com/everettjf/PocketNT**
 > Copyright (c) everettjf and contributors. Licensed under GNU GPL v3.0 + Section 7 Additional Terms (`third_party/POCKETNT_ADDITIONAL_TERMS.md`).
@@ -13,14 +13,15 @@ A real, dual-engine PC environment inside an Android ARM64 APK (Android 8.0+ / A
 - **Native Core (`libpocketpcx_core.so`, C++20 JNI)**: Real PE32/PE32+/ARM64/x64/x86/DOS analyzer with DLL import parsing, ISO9660/El Torito/UDF/WIM/ESD inspector, RAW/VHD/QCOW2 v3 virtual disk creator & inspector, FIPS 180-4 SHA-256 hasher, dynamic Vulkan hardware probe, and live `/proc` + thermal telemetry.
 
 ## Download Latest APK (1 Tap)
-- **Download `PocketPCX v6.4.5` ARM64:** https://github.com/PocketPCX/PocketPCX/raw/releases/v6.4.5/PocketPCX-v6.4.5-release-arm64.apk
+- **Download `PocketPCX v6.4.6` ARM64:** https://github.com/PocketPCX/PocketPCX/raw/releases/v6.4.6/PocketPCX-v6.4.6-release-arm64.apk
 - **All Releases:** https://github.com/PocketPCX/PocketPCX/releases/latest
 - **Official Telegram Channel:** https://t.me/PocketPCX
 
 ## Summary of Modifications in PocketPCX (GPL-3.0 Section 5(a) Notice)
 Modifications added on top of upstream PocketNT (`commit f63ca8e`, Dec 31, 2026):
 1. Independent branding, icon, splash screen, and package ID (`com.pocketpcx.desktop`).
-2. **Windows 11 First-Time Setup (OOBE) & Profile Inspector (`v6.4.5`)**: `WindowsOobeActivity`, `WindowsOobePrefs`, and `WindowsProfileActivity` with real Region/TZ (`TZ`) and Keyboard (`POCKETNT_KEYBOARD` KLID) injection into Mode A, genuine Mode B Microsoft Account routing (zero fake logins or credential collection), real `C:\Users\*` folder inspection, and privacy toggles honored by `ClipboardHistory`, `DesktopHostActivity`, and `HomeActivity`.
+2. **Real Start Menu Username & Single-Page OOBE (`v6.4.6`)**: patched `engine/pocketnt/kernel/src/boot.cpp` with sanitized `POCKETPCX_USERNAME` override so the Windows 11 Start Menu displays the user's chosen name (while preserving `C:\Users\user` & logon SID); redesigned `WindowsOobeActivity` into a single-page setup screen with live Start Menu preview; added direct 1-tap **Kali Linux 2026.4 ARM64 (Mode B)** card on Home and empty Mode B CTA.
+3. **Windows 11 First-Time Setup (OOBE) & Profile Inspector (`v6.4.5`)**: `WindowsOobeActivity`, `WindowsOobePrefs`, and `WindowsProfileActivity` with real Region/TZ (`TZ`) and Keyboard (`POCKETNT_KEYBOARD` KLID) injection into Mode A, genuine Mode B Microsoft Account routing (zero fake logins or credential collection), real `C:\Users\*` folder inspection, and privacy toggles honored by `ClipboardHistory`, `DesktopHostActivity`, and `HomeActivity`.
 3. **Root & OmniShizuku Power Tools (`v6.4.0`)**: dedicated `ShizukuPowerActivity` with live Android `su`, `OmniShizuku`, `Shizuku`, `Shizuku+`, and Wireless Debugging detection; Android 12–16 Phantom Process Killer fix commands (+ confirmation-gated root apply when rooted); honest Mode A vs Mode B root/admin guide.
 4. **Improved Taskbar Center & In-Desktop Updates (`v6.4.0`)**: reliable timed right-click (`Part::Clock`) opening Windows' **Icons in the middle** menu from both `≡ → More Tools → Taskbar` and Display Settings; `Updates` & `Root Tools` tiles inside `≡ → More Tools`; fixed update check caching so updates appear reliably inside Windows desktop too.
 5. **In-App Auto-Update Dialog (`v6.3.0`)**: sleek dark rounded modal popping over the desktop/home when a newer GitHub Release is published, with formatted multi-version scrollable changelog, `Skip this version` / `Later` / `Update` actions, HTTPS APK download with progress bar & ZIP/APK magic verification, and safe `UpdateApkProvider` Android PackageInstaller handoff.

@@ -545,6 +545,22 @@ static void registry_environment(std::vector<std::u16string>& env, const std::u1
 
 static std::vector<std::u16string> default_environment() {
     const std::string cpus = std::to_string(g_config.cpus), computer = narrow(computer_name());
+    // Allow PocketPCX to customize the display USERNAME shown in the Start menu & shell
+    // while keeping USERPROFILE=C:\Users\user, APPDATA, LOCALAPPDATA, TEMP, and logon SID intact.
+    std::string display_user = "user";
+    if (const char* custom_user = std::getenv("POCKETPCX_USERNAME"); custom_user && *custom_user) {
+        std::string cleaned;
+        for (const char* p = custom_user; *p && cleaned.size() < 24; ++p) {
+            unsigned char ch = static_cast<unsigned char>(*p);
+            if ((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') ||
+                ch == ' ' || ch == '_' || ch == '-' || ch == '.') {
+                cleaned.push_back(static_cast<char>(ch));
+            }
+        }
+        while (!cleaned.empty() && cleaned.front() == ' ') cleaned.erase(cleaned.begin());
+        while (!cleaned.empty() && cleaned.back() == ' ') cleaned.pop_back();
+        if (!cleaned.empty()) display_user = cleaned;
+    }
     std::vector<std::string> e = {
         "ALLUSERSPROFILE=C:\\ProgramData",
         "APPDATA=C:\\Users\\user\\AppData\\Roaming",
@@ -571,7 +587,7 @@ static std::vector<std::u16string> default_environment() {
         "TEMP=C:\\Users\\user\\AppData\\Local\\Temp",
         "TMP=C:\\Users\\user\\AppData\\Local\\Temp",
         "USERDOMAIN=" + computer,
-        "USERNAME=user",
+        "USERNAME=" + display_user,
         "USERPROFILE=C:\\Users\\user",
         "windir=C:\\Windows",
     };

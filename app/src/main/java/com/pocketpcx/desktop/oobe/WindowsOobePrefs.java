@@ -173,7 +173,12 @@ public final class WindowsOobePrefs {
 
     public static String getPcLabel(Context ctx) {
         String saved = prefs(ctx).getString(KEY_PC_LABEL, "");
-        return saved.isEmpty() ? "PocketPCX" : saved;
+        return saved.isEmpty() ? "PC User" : saved;
+    }
+
+    /** Safe Start Menu display username passed via POCKETPCX_USERNAME to libpocketnt.so. */
+    public static String getDisplayUsername(Context ctx) {
+        return sanitizeLabel(getPcLabel(ctx));
     }
 
     public static boolean isAutoUpdateEnabled(Context ctx) {
@@ -253,10 +258,10 @@ public final class WindowsOobePrefs {
     }
 
     public static String sanitizeLabel(String raw) {
-        if (raw == null) return "PocketPCX";
-        String cleaned = raw.replaceAll("[^A-Za-z0-9 _-]", "").trim();
+        if (raw == null) return "PC User";
+        String cleaned = raw.replaceAll("[^A-Za-z0-9 ._\\-]", "").trim();
         if (cleaned.length() > 24) cleaned = cleaned.substring(0, 24).trim();
-        return cleaned.isEmpty() ? "PocketPCX" : cleaned;
+        return cleaned.isEmpty() ? "PC User" : cleaned;
     }
 
     public static boolean isValidTimezoneId(String tz) {

@@ -1,6 +1,7 @@
 package com.pocketpcx.desktop.oobe;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
@@ -10,20 +11,20 @@ import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Shader;
-import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.text.Editable;
 import android.text.InputType;
+import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
@@ -42,40 +43,39 @@ import java.io.File;
 import java.util.List;
 
 /**
- * Polished Windows 11-inspired First-Time Setup (OOBE) experience for PocketPCX.
+ * Single-page Windows 11-inspired First-Time Setup (OOBE) for PocketPCX.
  *
- * Strictly zero fake authentication:
- * - Never renders a fake Microsoft password screen or collects/stores Microsoft credentials.
- * - Region (TZ), Keyboard (POCKETNT_KEYBOARD KLID), and Privacy toggles are all real & applied.
- * - Microsoft Account sign-in routes users to genuine Windows OOBE inside Mode B (QEMU).
- * - Local profile mode honestly explains Mode A's user-mode NT profile (C:/Users/user).
+ * Everything is cleanly configurable on ONE screen right at the start:
+ * - Start Menu Display Username (real POCKETPCX_USERNAME env var for Mode A Start Menu)
+ * - Region / Timezone (real TZ env var) & Keyboard Layout (real POCKETNT_KEYBOARD KLID)
+ * - Live Network status & Wi-Fi settings shortcut
+ * - Account Mode: Local Mode A vs Genuine Microsoft Account in Mode B (QEMU Windows OOBE)
+ * - Real Privacy switches (zero fake password forms, zero credential storage)
  */
 public class WindowsOobeActivity extends Activity {
-    private static final int TOTAL_STEPS = 7; // 0..6
-    private static final String[] STEP_NAMES = {
-            "Welcome", "Region", "Keyboard", "Network", "Account", "Privacy", "Ready"
-    };
-
-    private int step = 0;
     private boolean isFreshInstall = false;
-    private String requestedLaunchMode = "";
+    private boolean dark;
 
-    // Real user selections (zero credentials!)
     private String selectedRegionCode;
     private String selectedTimezoneId;
     private String selectedKlid;
     private String selectedAccountMode;
-    private String pcLabel;
+    private String displayUsername;
     private boolean privAutoUpdate;
     private boolean privLocalLogs;
     private boolean privClipboard;
 
-    private FrameLayout contentSlot;
-    private LinearLayout dotsRow;
-    private Button backBtn;
-    private Button nextBtn;
-    private TextView stepCaption;
-    private boolean dark;
+    private TextView previewNameTv;
+    private TextView regionValueTv;
+    private TextView keyboardValueTv;
+    private TextView netBadgeTv;
+    private TextView netDetailTv;
+    private LinearLayout modeAPill;
+    private LinearLayout modeBPill;
+    private TextView modeATitleTv;
+    private TextView modeBTitleTv;
+    private LinearLayout accountNoteBox;
+    private Button saveLaunchBtn;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -84,12 +84,11 @@ public class WindowsOobeActivity extends Activity {
         dark = UiKit.isDark(this);
 
         if (savedInstanceState != null) {
-            step = savedInstanceState.getInt("step", 0);
             selectedRegionCode = savedInstanceState.getString("region", WindowsOobePrefs.getRegionCode(this));
             selectedTimezoneId = savedInstanceState.getString("tz", WindowsOobePrefs.getTimezoneId(this));
             selectedKlid = savedInstanceState.getString("klid", WindowsOobePrefs.getKeyboardKlid(this));
             selectedAccountMode = savedInstanceState.getString("acctMode", WindowsOobePrefs.getAccountMode(this));
-            pcLabel = savedInstanceState.getString("pcLabel", WindowsOobePrefs.getPcLabel(this));
+            displayUsername = savedInstanceState.getString("pcLabel", WindowsOobePrefs.getPcLabel(this));
             privAutoUpdate = savedInstanceState.getBoolean("pUpd", WindowsOobePrefs.isAutoUpdateEnabled(this));
             privLocalLogs = savedInstanceState.getBoolean("pLog", WindowsOobePrefs.isLocalLogsEnabled(this));
             privClipboard = savedInstanceState.getBoolean("pClip", WindowsOobePrefs.isClipboardHistoryEnabled(this));
@@ -98,7 +97,7 @@ public class WindowsOobeActivity extends Activity {
             selectedTimezoneId = WindowsOobePrefs.getTimezoneId(this);
             selectedKlid = WindowsOobePrefs.getKeyboardKlid(this);
             selectedAccountMode = WindowsOobePrefs.getAccountMode(this);
-            pcLabel = WindowsOobePrefs.getPcLabel(this);
+            displayUsername = WindowsOobePrefs.getPcLabel(this);
             privAutoUpdate = WindowsOobePrefs.isAutoUpdateEnabled(this);
             privLocalLogs = WindowsOobePrefs.isLocalLogsEnabled(this);
             privClipboard = WindowsOobePrefs.isClipboardHistoryEnabled(this);
@@ -106,31 +105,34 @@ public class WindowsOobeActivity extends Activity {
 
         isFreshInstall = getIntent().getBooleanExtra("fresh_install", !WindowsOobePrefs.isCompleted(this));
         String modeExtra = getIntent().getStringExtra("launch_mode");
-        if (modeExtra != null && !modeExtra.isEmpty()) {
-            requestedLaunchMode = modeExtra;
-            if ("MODE_B_QEMU".equals(modeExtra)) selectedAccountMode = WindowsOobePrefs.ACCOUNT_MODE_MS_B;
+        if (modeExtra != null && "MODE_B_QEMU".equals(modeExtra)) {
+            selectedAccountMode = WindowsOobePrefs.ACCOUNT_MODE_MS_B;
         }
 
-        buildShell();
-        renderStep(0);
+        buildSinglePage();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refreshNetworkStatus();
     }
 
     @Override
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
-        out.putInt("step", step);
         out.putString("region", selectedRegionCode);
         out.putString("tz", selectedTimezoneId);
         out.putString("klid", selectedKlid);
         out.putString("acctMode", selectedAccountMode);
-        out.putString("pcLabel", pcLabel);
+        out.putString("pcLabel", displayUsername);
         out.putBoolean("pUpd", privAutoUpdate);
         out.putBoolean("pLog", privLocalLogs);
         out.putBoolean("pClip", privClipboard);
     }
 
     @SuppressWarnings("deprecation")
-    private void buildShell() {
+    private void buildSinglePage() {
         int topBg = dark ? Color.parseColor("#0A1529") : Color.parseColor("#E8F2FF");
         int midBg = dark ? Color.parseColor("#07101F") : Color.parseColor("#F4F8FF");
         int botBg = dark ? Color.parseColor("#050912") : Color.parseColor("#EEF4FC");
@@ -143,25 +145,19 @@ public class WindowsOobeActivity extends Activity {
         root.setBackground(new GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM, new int[]{topBg, midBg, botBg}));
 
-        // Minimal Fluent top bar
+        // Minimal top header bar
         LinearLayout topBar = UiKit.row(this);
-        topBar.setPadding(UiKit.dp(this, 16), UiKit.dp(this, 12), UiKit.dp(this, 16), UiKit.dp(this, 8));
-
-        TextView brand = UiKit.text(this, "PocketPCX Setup", 13, dark ? Color.parseColor("#93C5FD") : Color.parseColor("#0055B3"), true);
-        brand.setLetterSpacing(0.02f);
-        topBar.addView(brand);
-
-        TextView statusBadge = UiKit.badge(this,
-                isFreshInstall ? "FRESH SETUP" : "RECONFIGURE",
+        topBar.setPadding(UiKit.dp(this, 16), UiKit.dp(this, 10), UiKit.dp(this, 16), UiKit.dp(this, 6));
+        topBar.addView(UiKit.text(this, "Windows 11 Setup", 13,
+                dark ? Color.parseColor("#93C5FD") : Color.parseColor("#0055B3"), true));
+        TextView badge = UiKit.badge(this, isFreshInstall ? "QUICK SETUP" : "PROFILE",
                 isFreshInstall ? UiKit.ACCENT : UiKit.SURFACE_ALT);
-        if (!isFreshInstall) statusBadge.setTextColor(UiKit.TEXT);
-        LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(
+        if (!isFreshInstall) badge.setTextColor(UiKit.TEXT);
+        LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        sLp.leftMargin = UiKit.dp(this, 8);
-        topBar.addView(statusBadge, sLp);
-
-        View spacer = new View(this);
-        topBar.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
+        bLp.leftMargin = UiKit.dp(this, 8);
+        topBar.addView(badge, bLp);
+        topBar.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
 
         Button themeBtn = UiKit.chipButton(this, dark ? "☀ Light" : "☾ Dark", UiKit.SURFACE_ALT, UiKit.TEXT);
         themeBtn.setOnClickListener(v -> {
@@ -171,71 +167,219 @@ public class WindowsOobeActivity extends Activity {
         topBar.addView(themeBtn);
 
         Button skipBtn = UiKit.chipButton(this, "Skip", Color.TRANSPARENT, UiKit.MUTED);
-        LinearLayout.LayoutParams skLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        skLp.leftMargin = UiKit.dp(this, 4);
         skipBtn.setOnClickListener(v -> {
-            if (!WindowsOobePrefs.isCompleted(this)) {
-                WindowsOobePrefs.markDeferred(this);
-            }
+            if (!WindowsOobePrefs.isCompleted(this)) WindowsOobePrefs.markDeferred(this);
             finish();
         });
-        topBar.addView(skipBtn, skLp);
+        topBar.addView(skipBtn);
         root.addView(topBar);
 
-        // Progress dots + step caption
-        LinearLayout progressWrap = new LinearLayout(this);
-        progressWrap.setOrientation(LinearLayout.VERTICAL);
-        progressWrap.setGravity(Gravity.CENTER_HORIZONTAL);
-        progressWrap.setPadding(UiKit.dp(this, 16), UiKit.dp(this, 2), UiKit.dp(this, 16), UiKit.dp(this, 6));
+        // Single scrollable page
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setVerticalScrollBarEnabled(false);
 
-        dotsRow = UiKit.row(this);
-        dotsRow.setGravity(Gravity.CENTER);
-        progressWrap.addView(dotsRow);
+        boolean land = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+        LinearLayout centerWrap = new LinearLayout(this);
+        centerWrap.setOrientation(LinearLayout.VERTICAL);
+        centerWrap.setGravity(Gravity.CENTER_HORIZONTAL);
+        centerWrap.setPadding(UiKit.dp(this, 16), UiKit.dp(this, 4), UiKit.dp(this, 16), UiKit.dp(this, 18));
 
-        stepCaption = UiKit.text(this, "", 11, UiKit.MUTED, false);
-        stepCaption.setPadding(0, UiKit.dp(this, 4), 0, 0);
-        progressWrap.addView(stepCaption);
-        root.addView(progressWrap);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams colLp = new LinearLayout.LayoutParams(
+                land ? UiKit.dp(this, 700) : ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        centerWrap.addView(col, colLp);
 
-        // Animated main card slot
-        contentSlot = new FrameLayout(this);
-        root.addView(contentSlot, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        // 1. Compact Welcome Hero
+        LinearLayout heroRow = UiKit.row(this);
+        heroRow.setPadding(UiKit.dp(this, 2), UiKit.dp(this, 4), UiKit.dp(this, 2), UiKit.dp(this, 12));
+        PrismEmblemView emblem = new PrismEmblemView(this, dark);
+        LinearLayout.LayoutParams eLp = new LinearLayout.LayoutParams(UiKit.dp(this, 46), UiKit.dp(this, 46));
+        eLp.rightMargin = UiKit.dp(this, 12);
+        heroRow.addView(emblem, eLp);
+        LinearLayout hTxt = new LinearLayout(this);
+        hTxt.setOrientation(LinearLayout.VERTICAL);
+        TextView title = UiKit.text(this, "Let's set up your PC", 22, UiKit.TEXT, true);
+        title.setLetterSpacing(-0.02f);
+        hTxt.addView(title);
+        hTxt.addView(UiKit.text(this, "All settings on one page • Start instantly", 12, UiKit.MUTED, false));
+        heroRow.addView(hTxt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        col.addView(heroRow);
 
-        // Bottom Windows 11-style navigation bar
-        LinearLayout nav = UiKit.row(this);
-        nav.setPadding(UiKit.dp(this, 18), UiKit.dp(this, 10), UiKit.dp(this, 18), UiKit.dp(this, 16));
-        nav.setBackgroundColor(dark ? Color.parseColor("#B3060B16") : Color.parseColor("#D9FFFFFF"));
+        // 2. Profile Username Card (Live Start Menu Preview!)
+        LinearLayout nameCard = fluentCard();
+        LinearLayout nHead = UiKit.row(this);
+        nHead.addView(UiKit.text(this, "Your Profile Name (Start Menu)", 13, UiKit.TEXT, true),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        nHead.addView(UiKit.badge(this, "LIVE USERNAME", UiKit.OK));
+        nameCard.addView(nHead);
 
-        backBtn = UiKit.secondaryButton(this, "←  Back");
-        LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(0, UiKit.dp(this, 46), 1f);
-        bLp.rightMargin = UiKit.dp(this, 8);
-        bLp.topMargin = 0;
-        backBtn.setLayoutParams(bLp);
-        backBtn.setOnClickListener(v -> {
-            if (step > 0) {
-                step--;
-                renderStep(-1);
+        EditText nameInput = new EditText(this);
+        nameInput.setSingleLine(true);
+        nameInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        nameInput.setHint("Enter your name (e.g. DevLabsX)");
+        nameInput.setText(displayUsername);
+        nameInput.setTextColor(UiKit.TEXT);
+        nameInput.setHintTextColor(UiKit.MUTED);
+        nameInput.setBackground(UiKit.roundRect(UiKit.SURFACE_ALT, UiKit.ACCENT, 12, this));
+        nameInput.setPadding(UiKit.dp(this, 14), UiKit.dp(this, 11), UiKit.dp(this, 14), UiKit.dp(this, 11));
+        LinearLayout.LayoutParams inLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        inLp.topMargin = UiKit.dp(this, 8);
+        nameCard.addView(nameInput, inLp);
+
+        // Live Windows 11 Start Menu footer preview
+        LinearLayout previewBar = UiKit.row(this);
+        previewBar.setBackground(UiKit.roundRect(
+                dark ? Color.parseColor("#1B2028") : Color.parseColor("#EAF0F8"),
+                dark ? Color.parseColor("#323B48") : Color.parseColor("#CBD5E1"),
+                10, this));
+        previewBar.setPadding(UiKit.dp(this, 12), UiKit.dp(this, 8), UiKit.dp(this, 12), UiKit.dp(this, 8));
+        LinearLayout.LayoutParams pvLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        pvLp.topMargin = UiKit.dp(this, 8);
+        TextView avatar = UiKit.text(this, "👤", 13, Color.WHITE, false);
+        avatar.setGravity(Gravity.CENTER);
+        avatar.setBackground(UiKit.pill(UiKit.ACCENT, 0, this));
+        previewBar.addView(avatar, new LinearLayout.LayoutParams(UiKit.dp(this, 24), UiKit.dp(this, 24)));
+        previewNameTv = UiKit.text(this, "  " + WindowsOobePrefs.sanitizeLabel(displayUsername), 12, UiKit.TEXT, true);
+        previewBar.addView(previewNameTv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        previewBar.addView(UiKit.text(this, "Start Menu Preview  ⏻", 11, UiKit.MUTED, false));
+        nameCard.addView(previewBar, pvLp);
+
+        TextView pathNote = UiKit.text(this,
+                "Shown in the Windows 11 Start Menu (USERNAME). Home folder stays C:\\Users\\user so apps never break.",
+                10, UiKit.MUTED, false);
+        pathNote.setPadding(0, UiKit.dp(this, 6), 0, 0);
+        nameCard.addView(pathNote);
+
+        nameInput.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                displayUsername = s.toString();
+                previewNameTv.setText("  " + WindowsOobePrefs.sanitizeLabel(displayUsername));
             }
+            @Override public void afterTextChanged(Editable s) {}
         });
-        nav.addView(backBtn);
+        col.addView(nameCard);
 
-        nextBtn = UiKit.primaryButton(this, "Continue  →");
-        LinearLayout.LayoutParams nLp = new LinearLayout.LayoutParams(0, UiKit.dp(this, 46), 1.4f);
-        nLp.leftMargin = UiKit.dp(this, 8);
-        nLp.topMargin = 0;
-        nextBtn.setLayoutParams(nLp);
-        nextBtn.setOnClickListener(v -> {
-            if (step < TOTAL_STEPS - 1) {
-                step++;
-                renderStep(1);
-            } else {
-                completeAndLaunch();
-            }
+        // 3. Compact 2-column Region & Keyboard pickers
+        LinearLayout rkRow = UiKit.row(this);
+        LinearLayout regTile = pickerTile("Region & Timezone",
+                WindowsOobePrefs.findRegion(selectedRegionCode).country, true);
+        regionValueTv = (TextView) regTile.getTag();
+        regTile.setOnClickListener(v -> showRegionPicker());
+        LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        rLp.rightMargin = UiKit.dp(this, 5);
+        rLp.bottomMargin = UiKit.dp(this, 10);
+        rkRow.addView(regTile, rLp);
+
+        LinearLayout kbTile = pickerTile("Keyboard Layout",
+                WindowsOobePrefs.findKeyboard(selectedKlid).label, false);
+        keyboardValueTv = (TextView) kbTile.getTag();
+        kbTile.setOnClickListener(v -> showKeyboardPicker());
+        LinearLayout.LayoutParams kLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        kLp.leftMargin = UiKit.dp(this, 5);
+        kLp.bottomMargin = UiKit.dp(this, 10);
+        rkRow.addView(kbTile, kLp);
+        col.addView(rkRow);
+
+        // 4. Compact Account Mode Selector (Zero Fake Password Screens!)
+        LinearLayout acctCard = fluentCard();
+        acctCard.addView(UiKit.text(this, "Account Mode", 13, UiKit.TEXT, true));
+        LinearLayout pillRow = UiKit.row(this);
+        pillRow.setPadding(0, UiKit.dp(this, 8), 0, UiKit.dp(this, 8));
+
+        modeAPill = modePill("Local Profile (Mode A)", "Fast Native", true);
+        modeATitleTv = (TextView) modeAPill.getTag();
+        modeAPill.setOnClickListener(v -> {
+            selectedAccountMode = WindowsOobePrefs.ACCOUNT_MODE_LOCAL_A;
+            refreshAccountUi();
         });
-        nav.addView(nextBtn);
-        root.addView(nav);
+        LinearLayout.LayoutParams maLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        maLp.rightMargin = UiKit.dp(this, 5);
+        pillRow.addView(modeAPill, maLp);
+
+        modeBPill = modePill("Microsoft Account", "Mode B • QEMU", false);
+        modeBTitleTv = (TextView) modeBPill.getTag();
+        modeBPill.setOnClickListener(v -> {
+            selectedAccountMode = WindowsOobePrefs.ACCOUNT_MODE_MS_B;
+            refreshAccountUi();
+        });
+        LinearLayout.LayoutParams mbLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        mbLp.leftMargin = UiKit.dp(this, 5);
+        pillRow.addView(modeBPill, mbLp);
+        acctCard.addView(pillRow);
+
+        accountNoteBox = new LinearLayout(this);
+        accountNoteBox.setOrientation(LinearLayout.VERTICAL);
+        acctCard.addView(accountNoteBox);
+        col.addView(acctCard);
+
+        // 5. Compact Live Network Card
+        LinearLayout netCard = fluentCard();
+        LinearLayout netRow = UiKit.row(this);
+        netBadgeTv = UiKit.badge(this, "CHECK", UiKit.SURFACE_ALT);
+        netRow.addView(netBadgeTv);
+        netDetailTv = UiKit.text(this, "  Checking network...", 12, UiKit.TEXT, true);
+        netRow.addView(netDetailTv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        Button wifiBtn = UiKit.chipButton(this, "Wi-Fi", UiKit.SURFACE_ALT, UiKit.ACCENT_ALT);
+        wifiBtn.setOnClickListener(v -> {
+            try { startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS)); }
+            catch (Throwable t) { Toast.makeText(this, "Open Android Wi-Fi Settings", Toast.LENGTH_SHORT).show(); }
+        });
+        netRow.addView(wifiBtn);
+        Button refBtn = UiKit.chipButton(this, "↻", UiKit.SURFACE_ALT, UiKit.TEXT);
+        LinearLayout.LayoutParams rfLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, UiKit.dp(this, 30));
+        rfLp.leftMargin = UiKit.dp(this, 4);
+        refBtn.setOnClickListener(v -> refreshNetworkStatus());
+        netRow.addView(refBtn, rfLp);
+        netCard.addView(netRow);
+        col.addView(netCard);
+
+        // 6. Compact Privacy Switches
+        LinearLayout privCard = fluentCard();
+        LinearLayout pHead = UiKit.row(this);
+        pHead.addView(UiKit.text(this, "Privacy & Security", 13, UiKit.TEXT, true),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        pHead.addView(UiKit.badge(this, "NO TELEMETRY", UiKit.OK));
+        privCard.addView(pHead);
+        privCard.addView(compactSwitch("Auto-check GitHub updates", privAutoUpdate, v -> privAutoUpdate = v));
+        privCard.addView(compactSwitch("Keep local engine logs on device", privLocalLogs, v -> privLocalLogs = v));
+        privCard.addView(compactSwitch("Local clipboard history (last 10)", privClipboard, v -> privClipboard = v));
+        TextView lockNote = UiKit.text(this, "Passwords & MFA codes are never logged, stored, or intercepted by PocketPCX.",
+                10, UiKit.MUTED, false);
+        lockNote.setPadding(0, UiKit.dp(this, 4), 0, 0);
+        privCard.addView(lockNote);
+        col.addView(privCard);
+
+        scroll.addView(centerWrap);
+        root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // Subtle entrance animation
+        col.setAlpha(0f);
+        col.setTranslationY(UiKit.dp(this, 14));
+        col.animate().alpha(1f).translationY(0f).setDuration(260)
+                .setInterpolator(new DecelerateInterpolator()).start();
+
+        // Bottom single CTA bar
+        LinearLayout footer = new LinearLayout(this);
+        footer.setOrientation(LinearLayout.VERTICAL);
+        footer.setPadding(UiKit.dp(this, 16), UiKit.dp(this, 10), UiKit.dp(this, 16), UiKit.dp(this, 14));
+        footer.setBackgroundColor(dark ? Color.parseColor("#CC060B16") : Color.parseColor("#E6FFFFFF"));
+
+        saveLaunchBtn = UiKit.primaryButton(this, "");
+        saveLaunchBtn.setBackground(UiKit.pill(UiKit.OK, 0, this));
+        saveLaunchBtn.setTextColor(Color.parseColor("#06090F"));
+        LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 48));
+        btnLp.topMargin = 0;
+        saveLaunchBtn.setLayoutParams(btnLp);
+        saveLaunchBtn.setOnClickListener(v -> completeAndLaunch());
+        footer.addView(saveLaunchBtn);
+        root.addView(footer);
 
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             int iTop, iBot, iL, iR;
@@ -251,436 +395,89 @@ public class WindowsOobeActivity extends Activity {
                 iR = insets.getSystemWindowInsetRight();
             }
             topBar.setPadding(UiKit.dp(this, 16) + iL, UiKit.dp(this, 10) + iTop, UiKit.dp(this, 16) + iR, UiKit.dp(this, 6));
-            nav.setPadding(UiKit.dp(this, 18) + iL, UiKit.dp(this, 10), UiKit.dp(this, 18) + iR, UiKit.dp(this, 14) + iBot);
+            footer.setPadding(UiKit.dp(this, 16) + iL, UiKit.dp(this, 10), UiKit.dp(this, 16) + iR, UiKit.dp(this, 12) + iBot);
             return insets;
         });
 
         setContentView(root);
         root.requestApplyInsets();
+        refreshNetworkStatus();
+        refreshAccountUi();
     }
 
-    private void updateDots() {
-        dotsRow.removeAllViews();
-        for (int i = 0; i < TOTAL_STEPS; i++) {
-            View dot = new View(this);
-            boolean active = i == step;
-            boolean done = i < step;
-            int w = UiKit.dp(this, active ? 22 : 7);
-            int h = UiKit.dp(this, 7);
-            int color = active ? UiKit.ACCENT : (done ? UiKit.OK : (dark ? Color.parseColor("#2A3A57") : Color.parseColor("#C7D6EA")));
-            dot.setBackground(UiKit.pill(color, 0, this));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w, h);
-            lp.leftMargin = UiKit.dp(this, 3);
-            lp.rightMargin = UiKit.dp(this, 3);
-            dotsRow.addView(dot, lp);
+    private void showRegionPicker() {
+        String[] labels = new String[WindowsOobePrefs.REGIONS.length];
+        for (int i = 0; i < labels.length; i++) {
+            WindowsOobePrefs.RegionOption r = WindowsOobePrefs.REGIONS[i];
+            labels[i] = r.country + "  (" + r.timezoneId + ")";
         }
-        stepCaption.setText("Step " + (step + 1) + " of " + TOTAL_STEPS + "  •  " + STEP_NAMES[step]);
-        backBtn.setVisibility(step == 0 ? View.INVISIBLE : View.VISIBLE);
+        new AlertDialog.Builder(this)
+                .setTitle("Select Region & Timezone")
+                .setItems(labels, (d, which) -> {
+                    WindowsOobePrefs.RegionOption r = WindowsOobePrefs.REGIONS[which];
+                    selectedRegionCode = r.code;
+                    selectedTimezoneId = r.timezoneId;
+                    regionValueTv.setText(r.country);
+                }).show();
+    }
 
-        if (step == 0) {
-            nextBtn.setText("Get started  →");
-            nextBtn.setBackground(UiKit.pill(UiKit.ACCENT, 0, this));
-            nextBtn.setTextColor(Color.WHITE);
-        } else if (step == TOTAL_STEPS - 1) {
-            nextBtn.setText(computeFinishLabel());
-            nextBtn.setBackground(UiKit.pill(UiKit.OK, 0, this));
-            nextBtn.setTextColor(Color.parseColor("#06090F"));
-        } else {
-            nextBtn.setText("Next  →");
-            nextBtn.setBackground(UiKit.pill(UiKit.ACCENT, 0, this));
-            nextBtn.setTextColor(Color.WHITE);
+    private void showKeyboardPicker() {
+        String[] labels = new String[WindowsOobePrefs.KEYBOARDS.length];
+        for (int i = 0; i < labels.length; i++) {
+            WindowsOobePrefs.KeyboardOption k = WindowsOobePrefs.KEYBOARDS[i];
+            labels[i] = k.label + "  •  " + k.detail;
         }
+        new AlertDialog.Builder(this)
+                .setTitle("Select Keyboard Layout")
+                .setItems(labels, (d, which) -> {
+                    WindowsOobePrefs.KeyboardOption k = WindowsOobePrefs.KEYBOARDS[which];
+                    selectedKlid = k.klid;
+                    keyboardValueTv.setText(k.label);
+                }).show();
     }
 
-    private boolean isLandscape() {
-        return getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
-    }
-
-    private void renderStep(int direction) {
-        updateDots();
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        scroll.setVerticalScrollBarEnabled(false);
-
-        int padH = UiKit.dp(this, isLandscape() ? 28 : 18);
-        LinearLayout inner = new LinearLayout(this);
-        inner.setOrientation(LinearLayout.VERTICAL);
-        inner.setPadding(padH, UiKit.dp(this, 8), padH, UiKit.dp(this, 20));
-        inner.setGravity(Gravity.CENTER_HORIZONTAL);
-
-        LinearLayout page;
-        switch (step) {
-            case 0: page = buildWelcomeStep(); break;
-            case 1: page = buildRegionStep(); break;
-            case 2: page = buildKeyboardStep(); break;
-            case 3: page = buildNetworkStep(); break;
-            case 4: page = buildAccountStep(); break;
-            case 5: page = buildPrivacyStep(); break;
-            default: page = buildReadyStep(); break;
-        }
-
-        // Wrap in max-width container so tablets & landscape look balanced like real Windows 11 OOBE
-        LinearLayout.LayoutParams pLp = new LinearLayout.LayoutParams(
-                isLandscape() ? UiKit.dp(this, 760) : ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        inner.addView(page, pLp);
-        scroll.addView(inner);
-
-        contentSlot.removeAllViews();
-        contentSlot.addView(scroll, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
-        if (direction != 0) {
-            float offset = UiKit.dp(this, 36) * direction;
-            scroll.setTranslationX(offset);
-            scroll.setAlpha(0f);
-            scroll.animate()
-                    .translationX(0f)
-                    .alpha(1f)
-                    .setDuration(240)
-                    .setInterpolator(new DecelerateInterpolator(1.6f))
-                    .start();
-        }
-    }
-
-    // ---- Step 0: Welcome -----------------------------------------------------------------------
-
-    private LinearLayout buildWelcomeStep() {
-        boolean land = isLandscape();
-        LinearLayout wrap = new LinearLayout(this);
-        wrap.setOrientation(land ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
-        wrap.setGravity(Gravity.CENTER);
-        wrap.setPadding(0, UiKit.dp(this, land ? 18 : 26), 0, UiKit.dp(this, 10));
-
-        // Glowing 4-pane original PocketPCX prism emblem
-        PrismEmblemView emblem = new PrismEmblemView(this, dark);
-        LinearLayout.LayoutParams eLp = new LinearLayout.LayoutParams(
-                UiKit.dp(this, land ? 160 : 124), UiKit.dp(this, land ? 160 : 124));
-        if (land) eLp.rightMargin = UiKit.dp(this, 32);
-        else eLp.bottomMargin = UiKit.dp(this, 22);
-        wrap.addView(emblem, eLp);
-        emblem.setScaleX(0.86f);
-        emblem.setScaleY(0.86f);
-        emblem.setAlpha(0.2f);
-        emblem.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(420)
-                .setInterpolator(new DecelerateInterpolator()).start();
-
-        LinearLayout copy = new LinearLayout(this);
-        copy.setOrientation(LinearLayout.VERTICAL);
-        copy.setGravity(land ? Gravity.START : Gravity.CENTER_HORIZONTAL);
-
-        TextView title = UiKit.text(this, "Let's set up your PC", land ? 30 : 28, UiKit.TEXT, true);
-        title.setLetterSpacing(-0.025f);
-        title.setGravity(land ? Gravity.START : Gravity.CENTER);
-        copy.addView(title);
-
-        TextView sub = UiKit.text(this,
-                "Configure region, keyboard, network, privacy, and choose how your Windows account is set up — with zero password interception.",
-                13, UiKit.MUTED, false);
-        sub.setGravity(land ? Gravity.START : Gravity.CENTER);
-        sub.setPadding(0, UiKit.dp(this, 10), 0, UiKit.dp(this, 18));
-        copy.addView(sub);
-
-        boolean hasRootfs = hasModeARootfs();
-        boolean hasQemu = SandboxPaths.hasQemuBinary(this, "x86_64") || SandboxPaths.hasQemuBinary(this, "aarch64");
-        LinearLayout badges = UiKit.row(this);
-        badges.setGravity(land ? Gravity.START : Gravity.CENTER);
-        badges.addView(UiKit.badge(this, hasRootfs ? "MODE A READY" : "MODE A SETUP", hasRootfs ? UiKit.OK : UiKit.WARN));
-        LinearLayout.LayoutParams g = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        g.leftMargin = UiKit.dp(this, 8);
-        badges.addView(UiKit.badge(this, hasQemu ? "MODE B QEMU READY" : "NO QEMU", hasQemu ? UiKit.ACCENT : UiKit.ERR), g);
-        copy.addView(badges);
-
-        LinearLayout securityCard = fluentCard();
-        LinearLayout.LayoutParams scLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        scLp.topMargin = UiKit.dp(this, 20);
-        securityCard.setLayoutParams(scLp);
-        securityCard.addView(UiKit.text(this, "Genuine & Privacy-First Setup", 13, UiKit.TEXT, true));
-        securityCard.addView(UiKit.text(this,
-                "• Microsoft Account sign-in happens ONLY inside real Windows 11 OOBE (Mode B QEMU).\n"
-                        + "• PocketPCX never asks for, stores, or logs Microsoft passwords or MFA codes.\n"
-                        + "• Existing Windows user profiles and files are preserved across updates.",
-                11, UiKit.MUTED, false));
-        copy.addView(securityCard);
-
-        wrap.addView(copy, land
-                ? new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        return wrap;
-    }
-
-    // ---- Step 1: Region & Timezone -------------------------------------------------------------
-
-    private LinearLayout buildRegionStep() {
-        LinearLayout col = stepHeader("Is this the right country or region?",
-                "Select your country and timezone. Applied directly as TZ to Mode A Windows.");
-
-        for (WindowsOobePrefs.RegionOption r : WindowsOobePrefs.REGIONS) {
-            boolean selected = r.code.equals(selectedRegionCode);
-            LinearLayout card = optionRow(r.country, r.localeLabel + "  •  " + r.timezoneId, selected);
-            card.setOnClickListener(v -> {
-                selectedRegionCode = r.code;
-                selectedTimezoneId = r.timezoneId;
-                renderStep(0);
-            });
-            col.addView(card);
-        }
-        return col;
-    }
-
-    // ---- Step 2: Keyboard Layout ---------------------------------------------------------------
-
-    private LinearLayout buildKeyboardStep() {
-        LinearLayout col = stepHeader("Is this the right keyboard layout?",
-                "Applied directly via POCKETNT_KEYBOARD (Windows KLID) for Mode A sessions.");
-
-        for (WindowsOobePrefs.KeyboardOption k : WindowsOobePrefs.KEYBOARDS) {
-            boolean selected = k.klid.equalsIgnoreCase(selectedKlid);
-            LinearLayout card = optionRow(k.label, k.detail + "  •  KLID " + k.klid, selected);
-            card.setOnClickListener(v -> {
-                selectedKlid = k.klid;
-                renderStep(0);
-            });
-            col.addView(card);
-        }
-        return col;
-    }
-
-    // ---- Step 3: Network Connection ------------------------------------------------------------
-
-    private LinearLayout buildNetworkStep() {
-        LinearLayout col = stepHeader("Let's connect you to a network",
-                "Internet is required for official Microsoft Account sign-in inside Windows 11 OOBE (Mode B) and package downloads.");
-
+    private void refreshNetworkStatus() {
+        if (netBadgeTv == null || netDetailTv == null) return;
         NetworkMonitor.Status ns = NetworkMonitor.inspect(this);
-        LinearLayout statusCard = fluentCard();
-        LinearLayout r = UiKit.row(this);
-        TextView dot = UiKit.badge(this,
-                ns.connected ? (ns.validatedInternet ? "ONLINE" : "LIMITED") : "OFFLINE",
-                ns.connected ? (ns.validatedInternet ? UiKit.OK : UiKit.WARN) : UiKit.ERR);
-        r.addView(dot);
-        TextView title = UiKit.text(this, "  " + ns.transport, 15, UiKit.TEXT, true);
-        r.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        statusCard.addView(r);
-
-        String details = ns.connected
-                ? (ns.validatedInternet ? "Internet verified via Android " + ns.transport : "Connected to " + ns.transport + ", awaiting internet validation")
-                  + (ns.metered ? "  •  Metered (mobile data charges may apply)" : "  •  Unmetered")
-                  + (ns.dnsServers.isEmpty() ? "" : "\nDNS: " + ns.dnsServers.get(0))
-                : "No active internet connection detected. You can continue offline with a local profile (Mode A) or connect Wi-Fi now.";
-        TextView dtv = UiKit.mono(this, details, 11, UiKit.MUTED);
-        dtv.setPadding(0, UiKit.dp(this, 8), 0, 0);
-        statusCard.addView(dtv);
-
-        LinearLayout btnRow = UiKit.row(this);
-        btnRow.setPadding(0, UiKit.dp(this, 10), 0, 0);
-        Button wifiBtn = UiKit.secondaryButton(this, "Open Wi-Fi Settings");
-        LinearLayout.LayoutParams wLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        wLp.rightMargin = UiKit.dp(this, 6);
-        wLp.topMargin = 0;
-        wifiBtn.setLayoutParams(wLp);
-        wifiBtn.setOnClickListener(v -> {
-            try {
-                startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS));
-            } catch (Throwable t) {
-                Toast.makeText(this, "Open Android Settings → Network & Internet", Toast.LENGTH_SHORT).show();
-            }
-        });
-        btnRow.addView(wifiBtn);
-
-        Button refBtn = UiKit.secondaryButton(this, "Refresh");
-        LinearLayout.LayoutParams rfLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.7f);
-        rfLp.leftMargin = UiKit.dp(this, 6);
-        rfLp.topMargin = 0;
-        refBtn.setLayoutParams(rfLp);
-        refBtn.setOnClickListener(v -> renderStep(0));
-        btnRow.addView(refBtn);
-        statusCard.addView(btnRow);
-        col.addView(statusCard);
-
-        LinearLayout info = fluentCard();
-        info.addView(UiKit.text(this, "How Virtual Networking Works", 13, UiKit.TEXT, true));
-        info.addView(UiKit.text(this,
-                "• Mode A (Native Windows): shares Android Wi-Fi/cellular directly over standard sockets.\n"
-                        + "• Mode B (QEMU Virtual PC): uses user-mode SLIRP NAT so guest Windows receives internet without root.",
-                11, UiKit.MUTED, false));
-        col.addView(info);
-        return col;
+        netBadgeTv.setText(ns.connected ? (ns.validatedInternet ? "ONLINE" : "LIMITED") : "OFFLINE");
+        netBadgeTv.setBackground(UiKit.pill(
+                ns.connected ? (ns.validatedInternet ? UiKit.OK : UiKit.WARN) : UiKit.ERR, 0, this));
+        netBadgeTv.setTextColor(Color.parseColor("#06090F"));
+        netDetailTv.setText("  " + ns.transport + (ns.metered ? " (Metered)" : ""));
     }
 
-    // ---- Step 4: REAL Account Setup (NO fake login!) -------------------------------------------
-
-    private LinearLayout buildAccountStep() {
-        LinearLayout col = stepHeader("Choose how to sign in to Windows",
-                "PocketPCX NEVER collects, intercepts, or stores Microsoft passwords.");
-
-        boolean msSelected = WindowsOobePrefs.ACCOUNT_MODE_MS_B.equals(selectedAccountMode);
-        boolean localSelected = !msSelected;
-
-        // Option 1: Official Microsoft Account inside Mode B QEMU
-        LinearLayout msCard = selectableCard(msSelected);
-        LinearLayout msHead = UiKit.row(this);
-        msHead.addView(UiKit.text(this, msSelected ? "◉  " : "○  ", 16, msSelected ? UiKit.ACCENT : UiKit.MUTED, true));
-        msHead.addView(UiKit.text(this, "Microsoft Account (Official Windows OOBE)", 14, UiKit.TEXT, true),
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        msHead.addView(UiKit.badge(this, "MODE B", UiKit.ACCENT));
-        msCard.addView(msHead);
-        msCard.addView(UiKit.text(this,
-                "Sign in directly inside genuine Windows 11 Setup running in QEMU. Supports your existing Microsoft email, passwordless Authenticator, passkeys, and MFA — handled 100% by Microsoft Windows.",
-                12, UiKit.MUTED, false));
-
-        LinearLayout secPillRow = UiKit.row(this);
-        secPillRow.setPadding(0, UiKit.dp(this, 8), 0, UiKit.dp(this, 4));
-        secPillRow.addView(UiKit.badge(this, "ZERO CREDENTIALS TOUCHED BY APP", UiKit.OK));
-        msCard.addView(secPillRow);
-
-        TextView tpmNote = UiKit.text(this,
-                "Limitation: Mode B QEMU currently runs without emulated TPM 2.0 / Secure Boot keys, and TCG software CPU emulation is slower than Mode A. Windows 11 Setup may display hardware compatibility prompts unless your image supports it. PocketPCX does not bypass Windows licensing or activation.",
-                10, UiKit.WARN, false);
-        tpmNote.setPadding(0, UiKit.dp(this, 4), 0, UiKit.dp(this, 6));
-        msCard.addView(tpmNote);
-
-        Button msWebBtn = UiKit.secondaryButton(this, "↗  Open Official account.microsoft.com");
-        msWebBtn.setOnClickListener(v -> {
-            try {
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://account.microsoft.com/")));
-            } catch (Throwable t) {
-                Toast.makeText(this, "https://account.microsoft.com/", Toast.LENGTH_LONG).show();
-            }
-        });
-        msCard.addView(msWebBtn);
-        msCard.setOnClickListener(v -> {
-            selectedAccountMode = WindowsOobePrefs.ACCOUNT_MODE_MS_B;
-            renderStep(0);
-        });
-        col.addView(msCard);
-
-        // Option 2: Real Local Profile in Mode A
-        LinearLayout localCard = selectableCard(localSelected);
-        LinearLayout lHead = UiKit.row(this);
-        lHead.addView(UiKit.text(this, localSelected ? "◉  " : "○  ", 16, localSelected ? UiKit.ACCENT : UiKit.MUTED, true));
-        lHead.addView(UiKit.text(this, "Local Account (Fast Native Mode A)", 14, UiKit.TEXT, true),
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        lHead.addView(UiKit.badge(this, "MODE A", UiKit.OK));
-        localCard.addView(lHead);
-        localCard.addView(UiKit.text(this,
-                "Uses Mode A's real Windows local profile: C:\\Users\\user (USERNAME=user, preserved across restarts).\n\n"
-                        + "Honest limitation: Mode A is a user-mode NT compatibility engine without Winlogon, CloudAP, or TPM — so Microsoft Account sign-in is NOT supported in Mode A.",
-                12, UiKit.MUTED, false));
-
-        if (localSelected) {
-            TextView lblHint = UiKit.text(this, "Friendly PC label (PocketPCX display only — does not rename C:\\Users\\user):",
-                    11, UiKit.TEXT, true);
-            lblHint.setPadding(0, UiKit.dp(this, 10), 0, UiKit.dp(this, 4));
-            localCard.addView(lblHint);
-
-            EditText labelEdit = new EditText(this);
-            labelEdit.setSingleLine(true);
-            labelEdit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
-            labelEdit.setHint("My PocketPCX");
-            labelEdit.setText(pcLabel);
-            labelEdit.setTextColor(UiKit.TEXT);
-            labelEdit.setHintTextColor(UiKit.MUTED);
-            labelEdit.setBackground(UiKit.roundRect(UiKit.SURFACE_ALT, UiKit.BORDER, 10, this));
-            labelEdit.setPadding(UiKit.dp(this, 12), UiKit.dp(this, 10), UiKit.dp(this, 12), UiKit.dp(this, 10));
-            labelEdit.addTextChangedListener(new android.text.TextWatcher() {
-                @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-                @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
-                    pcLabel = s.toString();
-                }
-                @Override public void afterTextChanged(android.text.Editable s) {}
-            });
-            localCard.addView(labelEdit);
-        }
-        localCard.setOnClickListener(v -> {
-            selectedAccountMode = WindowsOobePrefs.ACCOUNT_MODE_LOCAL_A;
-            renderStep(0);
-        });
-        col.addView(localCard);
-
-        return col;
-    }
-
-    // ---- Step 5: Privacy -----------------------------------------------------------------------
-
-    private LinearLayout buildPrivacyStep() {
-        LinearLayout col = stepHeader("Choose privacy settings for your PC",
-                "Every toggle below is real and immediately honored by PocketPCX.");
-
-        col.addView(privacyToggle("Auto-check app updates",
-                "Checks GitHub Releases (PocketPCX/PocketPCX) for new APK versions on launch. You can still check manually anytime.",
-                privAutoUpdate, val -> privAutoUpdate = val));
-        col.addView(privacyToggle("Local engine logs",
-                "Keeps local session & error logs on this phone for Diagnostics. Never uploaded externally.",
-                privLocalLogs, val -> privLocalLogs = val));
-        col.addView(privacyToggle("Local clipboard history",
-                "Remembers up to 10 copied text snippets locally for quick Phone ↔ Windows pasting.",
-                privClipboard, val -> privClipboard = val));
-
-        LinearLayout locked = fluentCard();
-        LinearLayout r = UiKit.row(this);
-        LinearLayout tcol = new LinearLayout(this);
-        tcol.setOrientation(LinearLayout.VERTICAL);
-        tcol.addView(UiKit.text(this, "Password / Credential Logging & Telemetry", 13, UiKit.TEXT, true));
-        tcol.addView(UiKit.text(this,
-                "Hard-disabled in source code. PocketPCX never intercepts, logs, or transmits Microsoft or local passwords.",
-                11, UiKit.MUTED, false));
-        r.addView(tcol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        r.addView(UiKit.badge(this, "ALWAYS OFF", UiKit.OK));
-        locked.addView(r);
-        col.addView(locked);
-        return col;
-    }
-
-    // ---- Step 6: Ready / Summary ---------------------------------------------------------------
-
-    private LinearLayout buildReadyStep() {
-        LinearLayout col = stepHeader("Almost there — ready to launch",
-                "Review your setup. You can update these settings anytime in Settings → Windows Account & Setup.");
-
-        WindowsOobePrefs.RegionOption reg = WindowsOobePrefs.findRegion(selectedRegionCode);
-        WindowsOobePrefs.KeyboardOption kb = WindowsOobePrefs.findKeyboard(selectedKlid);
-        NetworkMonitor.Status ns = NetworkMonitor.inspect(this);
+    private void refreshAccountUi() {
         boolean isMsB = WindowsOobePrefs.ACCOUNT_MODE_MS_B.equals(selectedAccountMode);
+        stylePill(modeAPill, modeATitleTv, !isMsB);
+        stylePill(modeBPill, modeBTitleTv, isMsB);
 
-        LinearLayout sum = fluentCard();
-        sum.addView(summaryRow("Region & TZ", reg.country + " (" + reg.timezoneId + ")"));
-        sum.addView(summaryRow("Keyboard", kb.label + " (KLID " + kb.klid + ")"));
-        sum.addView(summaryRow("Network", ns.connected ? ns.transport + (ns.validatedInternet ? " • Online" : " • Limited") : "Offline"));
-        sum.addView(summaryRow("Account Mode", isMsB
-                ? "Microsoft Account (Official Windows OOBE in Mode B)"
-                : "Local Profile C:\\Users\\user (Mode A)"));
-        if (!isMsB) {
-            sum.addView(summaryRow("PC Label", WindowsOobePrefs.sanitizeLabel(pcLabel)));
-        }
-        sum.addView(summaryRow("Auto-Updates", privAutoUpdate ? "Enabled (GitHub Releases)" : "Manual only"));
-        sum.addView(summaryRow("Local Logs", privLocalLogs ? "On-device only" : "Minimal"));
-        sum.addView(summaryRow("Clipboard History", privClipboard ? "Local (last 10)" : "Off"));
-        sum.addView(summaryRow("Credentials", "Never stored by PocketPCX"));
-        col.addView(sum);
-
-        LinearLayout note = fluentCard();
-        note.addView(UiKit.text(this, isMsB ? "What happens next (Mode B)" : "What happens next (Mode A)", 13, UiKit.TEXT, true));
-        note.addView(UiKit.text(this, isMsB
-                ? (hasModeBMedia()
-                    ? "QEMU will boot your attached Windows ISO / virtual disk so Microsoft's own Windows 11 OOBE and account sign-in can run securely inside the VM."
-                    : "No Windows ISO or disk is attached to Mode B yet. Next, we'll open ISO Manager so you can attach a bootable Windows ISO and start genuine OOBE.")
-                : (hasModeARootfs()
-                    ? "Mode A will launch your Windows desktop with TZ=" + reg.timezoneId + " and POCKETNT_KEYBOARD=" + kb.klid + ". Existing files in C:\\Users\\user are preserved."
-                    : "No Windows 11 ARM64 rootfs is installed in Mode A yet. Next, we'll open the OS Download Hub so you can download or import an official image."),
-                11, UiKit.MUTED, false));
-        col.addView(note);
-        return col;
-    }
-
-    private String computeFinishLabel() {
-        boolean isMsB = WindowsOobePrefs.ACCOUNT_MODE_MS_B.equals(selectedAccountMode);
+        accountNoteBox.removeAllViews();
         if (isMsB) {
-            return hasModeBMedia() ? "Boot Windows Setup (Mode B)  →" : "Attach Windows ISO  →";
+            accountNoteBox.addView(UiKit.text(this,
+                    "Sign in with your real Microsoft Account (email, Authenticator, MFA) directly inside Windows 11 Setup in Mode B (QEMU). PocketPCX never collects passwords.\nNote: QEMU has no emulated TPM 2.0 / Secure Boot keys and runs slower than Mode A.",
+                    11, UiKit.MUTED, false));
+            Button msWeb = UiKit.secondaryButton(this, "↗  Open account.microsoft.com");
+            msWeb.setOnClickListener(v -> {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://account.microsoft.com/"))); }
+                catch (Throwable t) { Toast.makeText(this, "https://account.microsoft.com/", Toast.LENGTH_LONG).show(); }
+            });
+            accountNoteBox.addView(msWeb);
+            saveLaunchBtn.setText(hasModeBMedia() ? "▶  Save & Boot Windows Setup (Mode B)" : "Save & Attach Windows ISO  →");
+        } else {
+            accountNoteBox.addView(UiKit.text(this,
+                    "Mode A shows your custom profile name in the Start Menu and runs fast native Windows apps. Microsoft Account cloud login is only available inside Mode B (QEMU).",
+                    11, UiKit.MUTED, false));
+            saveLaunchBtn.setText(hasModeARootfs() ? "▶  Save & Start Windows Desktop" : "Save & Get Windows 11 Image  →");
         }
-        return hasModeARootfs() ? "Launch Windows Desktop  →" : "Get Windows 11 Image  →";
+    }
+
+    private void stylePill(LinearLayout pill, TextView titleTv, boolean active) {
+        int fill = active
+                ? (dark ? Color.parseColor("#132D54") : Color.parseColor("#E3F0FF"))
+                : UiKit.SURFACE_ALT;
+        int stroke = active ? UiKit.ACCENT : UiKit.BORDER;
+        pill.setBackground(UiKit.roundRect(fill, stroke, 12, this));
+        titleTv.setTextColor(active ? (dark ? Color.WHITE : Color.parseColor("#004A99")) : UiKit.TEXT);
     }
 
     private void completeAndLaunch() {
@@ -690,7 +487,7 @@ public class WindowsOobeActivity extends Activity {
                 selectedTimezoneId,
                 selectedKlid,
                 selectedAccountMode,
-                pcLabel,
+                displayUsername,
                 privAutoUpdate,
                 privLocalLogs,
                 privClipboard
@@ -698,17 +495,11 @@ public class WindowsOobeActivity extends Activity {
 
         boolean isMsB = WindowsOobePrefs.ACCOUNT_MODE_MS_B.equals(selectedAccountMode);
         if (isMsB) {
-            if (hasModeBMedia()) {
-                launchProfile("MODE_B_QEMU");
-            } else {
-                startActivity(new Intent(this, IsoManagerActivity.class));
-            }
+            if (hasModeBMedia()) launchProfile("MODE_B_QEMU");
+            else startActivity(new Intent(this, IsoManagerActivity.class));
         } else {
-            if (hasModeARootfs()) {
-                launchProfile("MODE_A_POCKETNT");
-            } else {
-                startActivity(new Intent(this, OsDownloadHubActivity.class));
-            }
+            if (hasModeARootfs()) launchProfile("MODE_A_POCKETNT");
+            else startActivity(new Intent(this, OsDownloadHubActivity.class));
         }
         finish();
     }
@@ -740,28 +531,14 @@ public class WindowsOobeActivity extends Activity {
         return false;
     }
 
-    // ---- Fluent UI helpers ---------------------------------------------------------------------
-
-    private LinearLayout stepHeader(String title, String subtitle) {
-        LinearLayout col = new LinearLayout(this);
-        col.setOrientation(LinearLayout.VERTICAL);
-        TextView t = UiKit.text(this, title, 23, UiKit.TEXT, true);
-        t.setLetterSpacing(-0.02f);
-        col.addView(t);
-        TextView s = UiKit.text(this, subtitle, 12, UiKit.MUTED, false);
-        s.setPadding(0, UiKit.dp(this, 6), 0, UiKit.dp(this, 14));
-        col.addView(s);
-        return col;
-    }
-
     private LinearLayout fluentCard() {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setBackground(UiKit.roundRect(
-                dark ? Color.parseColor("#CC111A2B") : Color.parseColor("#E6FFFFFF"),
+                dark ? Color.parseColor("#CC111A2B") : Color.parseColor("#EBFFFFFF"),
                 dark ? Color.parseColor("#2A3B5C") : Color.parseColor("#CFE0F5"),
-                18, this));
-        c.setPadding(UiKit.dp(this, 16), UiKit.dp(this, 14), UiKit.dp(this, 16), UiKit.dp(this, 14));
+                16, this));
+        c.setPadding(UiKit.dp(this, 14), UiKit.dp(this, 12), UiKit.dp(this, 14), UiKit.dp(this, 12));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = UiKit.dp(this, 10);
@@ -769,67 +546,49 @@ public class WindowsOobeActivity extends Activity {
         return c;
     }
 
-    private LinearLayout selectableCard(boolean selected) {
+    private LinearLayout pickerTile(String label, String value, boolean isLeft) {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
-        int fill = selected
-                ? (dark ? Color.parseColor("#13284A") : Color.parseColor("#E6F2FF"))
-                : (dark ? Color.parseColor("#CC111A2B") : Color.parseColor("#E6FFFFFF"));
-        int stroke = selected ? UiKit.ACCENT : (dark ? Color.parseColor("#24334E") : Color.parseColor("#D0DEF0"));
-        c.setBackground(UiKit.roundRect(fill, stroke, 16, this));
-        c.setPadding(UiKit.dp(this, 15), UiKit.dp(this, 13), UiKit.dp(this, 15), UiKit.dp(this, 13));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = UiKit.dp(this, 9);
-        c.setLayoutParams(lp);
+        c.setBackground(UiKit.roundRect(
+                dark ? Color.parseColor("#CC111A2B") : Color.parseColor("#EBFFFFFF"),
+                dark ? Color.parseColor("#2A3B5C") : Color.parseColor("#CFE0F5"),
+                14, this));
+        c.setPadding(UiKit.dp(this, 12), UiKit.dp(this, 10), UiKit.dp(this, 12), UiKit.dp(this, 10));
+        c.addView(UiKit.text(this, label, 10, UiKit.MUTED, false));
+        TextView val = UiKit.text(this, value + "  ▾", 13, UiKit.TEXT, true);
+        val.setSingleLine(true);
+        val.setPadding(0, UiKit.dp(this, 3), 0, 0);
+        c.addView(val);
+        c.setTag(val);
         return c;
     }
 
-    private LinearLayout optionRow(String title, String sub, boolean selected) {
-        LinearLayout c = selectableCard(selected);
-        LinearLayout r = UiKit.row(this);
-        r.addView(UiKit.text(this, selected ? "◉" : "○", 16, selected ? UiKit.ACCENT : UiKit.MUTED, true));
-        LinearLayout txt = new LinearLayout(this);
-        txt.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        tLp.leftMargin = UiKit.dp(this, 12);
-        txt.addView(UiKit.text(this, title, 14, UiKit.TEXT, true));
-        txt.addView(UiKit.text(this, sub, 11, UiKit.MUTED, false));
-        r.addView(txt, tLp);
-        if (selected) r.addView(UiKit.badge(this, "SELECTED", UiKit.ACCENT));
-        c.addView(r);
+    private LinearLayout modePill(String title, String sub, boolean active) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setPadding(UiKit.dp(this, 12), UiKit.dp(this, 10), UiKit.dp(this, 12), UiKit.dp(this, 10));
+        TextView t = UiKit.text(this, title, 12, UiKit.TEXT, true);
+        t.setSingleLine(true);
+        c.addView(t);
+        c.addView(UiKit.text(this, sub, 10, UiKit.MUTED, false));
+        c.setTag(t);
         return c;
     }
 
-    private LinearLayout privacyToggle(String title, String desc, boolean initial,
+    private LinearLayout compactSwitch(String label, boolean initial,
                                        java.util.function.Consumer<Boolean> onChange) {
-        LinearLayout c = fluentCard();
         LinearLayout r = UiKit.row(this);
-        LinearLayout tcol = new LinearLayout(this);
-        tcol.setOrientation(LinearLayout.VERTICAL);
-        tcol.addView(UiKit.text(this, title, 13, UiKit.TEXT, true));
-        tcol.addView(UiKit.text(this, desc, 11, UiKit.MUTED, false));
-        r.addView(tcol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        r.setPadding(0, UiKit.dp(this, 5), 0, UiKit.dp(this, 3));
+        r.addView(UiKit.text(this, label, 12, UiKit.TEXT, false),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         Switch sw = new Switch(this);
         sw.setChecked(initial);
         sw.setOnCheckedChangeListener((btn, checked) -> onChange.accept(checked));
         r.addView(sw);
-        c.addView(r);
-        c.setOnClickListener(v -> sw.toggle());
-        return c;
-    }
-
-    private LinearLayout summaryRow(String label, String value) {
-        LinearLayout r = UiKit.row(this);
-        r.setPadding(0, UiKit.dp(this, 5), 0, UiKit.dp(this, 5));
-        TextView k = UiKit.text(this, label, 12, UiKit.MUTED, false);
-        r.addView(k, new LinearLayout.LayoutParams(UiKit.dp(this, 118), ViewGroup.LayoutParams.WRAP_CONTENT));
-        TextView v = UiKit.text(this, value, 12, UiKit.TEXT, true);
-        r.addView(v, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        r.setOnClickListener(v -> sw.toggle());
         return r;
     }
 
-    /** Original glowing 4-pane prism emblem (Windows 11-inspired Fluent depth, PocketPCX brand). */
     private static final class PrismEmblemView extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final boolean dark;
@@ -842,35 +601,20 @@ public class WindowsOobeActivity extends Activity {
         @Override
         protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight();
-            float cx = w / 2f, cy = h / 2f;
-
-            // Soft radial ambient glow
-            p.setShader(new android.graphics.RadialGradient(
-                    cx, cy, w * 0.50f,
-                    dark ? new int[]{0x660A84FF, 0x2264D2FF, 0x00000000}
-                         : new int[]{0x550A84FF, 0x2260A5FA, 0x00FFFFFF},
-                    new float[]{0f, 0.58f, 1f}, Shader.TileMode.CLAMP));
-            c.drawCircle(cx, cy, w * 0.50f, p);
-            p.setShader(null);
-
-            float size = Math.min(w, h) * 0.58f;
-            float gap = size * 0.08f;
+            float size = Math.min(w, h) * 0.88f;
+            float gap = size * 0.10f;
             float pane = (size - gap) / 2f;
             float r = pane * 0.24f;
-            float x0 = cx - size / 2f;
-            float y0 = cy - size / 2f;
-
-            int[] cTop = {Color.parseColor("#64D2FF"), Color.parseColor("#0A84FF")};
-            int[] cBot = {Color.parseColor("#38BDF8"), Color.parseColor("#2563EB")};
-
-            drawPane(c, new RectF(x0, y0, x0 + pane, y0 + pane), r, cTop[0], cTop[1]);
+            float x0 = (w - size) / 2f;
+            float y0 = (h - size) / 2f;
+            drawPane(c, new RectF(x0, y0, x0 + pane, y0 + pane), r, Color.parseColor("#64D2FF"), Color.parseColor("#0A84FF"));
             drawPane(c, new RectF(x0 + pane + gap, y0, x0 + size, y0 + pane), r, Color.parseColor("#38BDF8"), Color.parseColor("#0055B3"));
-            drawPane(c, new RectF(x0, y0 + pane + gap, x0 + pane, y0 + size), r, cBot[0], cBot[1]);
+            drawPane(c, new RectF(x0, y0 + pane + gap, x0 + pane, y0 + size), r, Color.parseColor("#38BDF8"), Color.parseColor("#2563EB"));
             drawPane(c, new RectF(x0 + pane + gap, y0 + pane + gap, x0 + size, y0 + size), r, Color.parseColor("#0A84FF"), Color.parseColor("#5E5CE6"));
         }
 
-        private void drawPane(Canvas c, RectF rf, float radius, int startCol, int endCol) {
-            p.setShader(new LinearGradient(rf.left, rf.top, rf.right, rf.bottom, startCol, endCol, Shader.TileMode.CLAMP));
+        private void drawPane(Canvas c, RectF rf, float radius, int sCol, int eCol) {
+            p.setShader(new LinearGradient(rf.left, rf.top, rf.right, rf.bottom, sCol, eCol, Shader.TileMode.CLAMP));
             c.drawRoundRect(rf, radius, radius, p);
             p.setShader(null);
         }

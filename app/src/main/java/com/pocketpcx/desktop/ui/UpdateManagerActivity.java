@@ -35,7 +35,7 @@ public class UpdateManagerActivity extends Activity {
                 Color.parseColor("#112645"), Color.parseColor("#0A1322"), Color.parseColor("#2A4978"));
         hero.addView(UiKit.badge(this, "CURRENT • v" + currentVersion, UiKit.OK));
         hero.addView(UiKit.spacer(this, 8));
-        hero.addView(UiKit.text(this, "PocketPCX v" + currentVersion + " (Build 28)", 20, Color.WHITE, true));
+        hero.addView(UiKit.text(this, "PocketPCX v" + currentVersion + " (Build 29)", 20, Color.WHITE, true));
         TextView status = UiKit.text(this,
                 "In-app update prompts with multi-version changelogs and direct HTTPS APK installation. Your Windows files stay untouched.",
                 12, Color.parseColor("#C2D1E8"), false);
@@ -126,14 +126,12 @@ public class UpdateManagerActivity extends Activity {
         body.addView(ghCard);
 
         LinearLayout notes = UiKit.card(this);
-        notes.addView(UiKit.text(this, "What's New in v6.4.5", 14, UiKit.TEXT, true));
+        notes.addView(UiKit.text(this, "What's New in v6.4.6", 14, UiKit.TEXT, true));
         notes.addView(UiKit.text(this,
-                "• New Windows 11-inspired First-Time Setup (OOBE) wizard with smooth transitions, Dark & Light theme toggle, responsive portrait/landscape layout, and Setup Status pill\n" +
-                "• Real Region / Timezone (TZ) and Keyboard Layout (POCKETNT_KEYBOARD KLID) selection applied directly to Mode A Windows\n" +
-                "• Genuine Microsoft Account routing (Mode B QEMU): zero fake login screens and zero password interception — sign in inside real Windows 11 OOBE inside the VM\n" +
-                "• New Windows Account & Setup Inspector showing actual C:\\Users\\* folders, sizes, and persistence status\n" +
-                "• Real Privacy toggles honored by PocketPCX (auto-update checks, local logs, local clipboard history; telemetry/credential logging locked OFF)\n" +
-                "• Preserves all v6.4.4 features: Kali Linux 2026.4 ARM64, Mode B arch auto-switch, Unmount ISO, Storage Cleaner, Taskbar Center, and OmniShizuku/Shizuku FAQ",
+                "• Fixed real Start Menu Profile Username in Mode A: custom name entered during setup now displays at the bottom of the Windows 11 Start Menu via POCKETPCX_USERNAME in rebuilt libpocketnt.so (C:\\Users\\user stays safe for app compatibility)\n" +
+                "• Redesigned First-Time Setup (OOBE) into ONE single sleek Windows 11-style page right at the start with live Start Menu preview\n" +
+                "• Added direct 1-tap Kali Linux 2026.4 ARM64 (Mode B) card right on Home + Mode B empty-boot CTA for instant download or QEMU ARM64 boot\n" +
+                "• Preserves genuine Mode B Microsoft Account routing (zero fake logins), Storage Cleaner, Taskbar Center, and OmniShizuku/Shizuku FAQ",
                 12, UiKit.MUTED, false));
         body.addView(notes);
     }

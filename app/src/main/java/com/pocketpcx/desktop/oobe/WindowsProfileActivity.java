@@ -93,11 +93,12 @@ public class WindowsProfileActivity extends Activity {
         LinearLayout prefCard = UiKit.card(this);
         prefCard.addView(UiKit.text(this, "Applied Setup Settings", 14, UiKit.TEXT, true));
         prefCard.addView(UiKit.mono(this,
-                "Region / TZ:   " + reg.country + "  (TZ=" + reg.timezoneId + ")\n"
-                        + "Keyboard:      " + kb.label + "  (POCKETNT_KEYBOARD=" + kb.klid + ")\n"
-                        + "Account Mode:  " + (isMsB ? "Mode B — Official Windows OOBE" : "Mode A — Local Profile") + "\n"
-                        + "PC Label:      " + WindowsOobePrefs.getPcLabel(this) + " (display only)\n"
-                        + "Auto-Updates:  " + (WindowsOobePrefs.isAutoUpdateEnabled(this) ? "On" : "Manual only")
+                "Start Menu Name: " + WindowsOobePrefs.getDisplayUsername(this) + "  (POCKETPCX_USERNAME)\n"
+                        + "Home Folder:     C:\\Users\\user  (preserved for compatibility)\n"
+                        + "Region / TZ:     " + reg.country + "  (TZ=" + reg.timezoneId + ")\n"
+                        + "Keyboard:        " + kb.label + "  (POCKETNT_KEYBOARD=" + kb.klid + ")\n"
+                        + "Account Mode:    " + (isMsB ? "Mode B — Official Windows OOBE" : "Mode A — Local Profile") + "\n"
+                        + "Auto-Updates:    " + (WindowsOobePrefs.isAutoUpdateEnabled(this) ? "On" : "Manual only")
                         + "  •  Logs: " + (WindowsOobePrefs.isLocalLogsEnabled(this) ? "Local" : "Minimal")
                         + "  •  Clip: " + (WindowsOobePrefs.isClipboardHistoryEnabled(this) ? "On" : "Off"),
                 11, UiKit.MUTED));
