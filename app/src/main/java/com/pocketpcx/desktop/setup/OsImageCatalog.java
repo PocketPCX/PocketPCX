@@ -141,6 +141,15 @@ public final class OsImageCatalog {
                 "", 0L, "", Kind.UNRELEASED_INFO, false,
                 "WARNING: No official Windows 12 ISO or ESD exists. Avoid third-party sites claiming 'Windows 12 ISO download' — they are fake, modified, or unsafe. Use official Windows 11 26H2 ARM64 above instead."));
 
+        // Official Kali Linux ARM64 NetInst ISO (Mode B QEMU — real Linux root inside VM)
+        list.add(new Entry("kali-arm64", "Kali Linux 2026.4 ARM64 (NetInst)",
+                "Official cdimage.kali.org • 583 MB ISO • Real Linux root (sudo su) in QEMU",
+                "ARM64", "Multi-Language", "kali-linux-2026.4-installer-netinst-arm64.iso",
+                "https://cdimage.kali.org/current/kali-linux-2026.4-installer-netinst-arm64.iso",
+                611627008L, "7093eb60074304067c3e50a0b44dfea146970846b055355d9ed3348d7c266eda",
+                Kind.DIRECT_ISO_MODE_B, false,
+                "Official Kali Linux ARM64 NetInstaller (verified SHA-256). Runs inside Mode B (QEMU 9.2.0) with full isolated Linux root (sudo su) — no phone root needed.\n\nTips:\n• Create a 16–20 GB dynamic QCOW2 disk in Disk Manager first.\n• Requires internet during install to download selected Kali tools.\n• Note: Phone Wi-Fi monitor mode & USB passthrough are not supported inside QEMU user-mode NAT. Use only for legal learning and authorized testing."));
+
         // Free & Open-Source direct ISO for Mode B (fast test!)
         list.add(new Entry("alpine-arm64", "Alpine Linux 3.21 ARM64",
                 "Official dl-cdn.alpinelinux.org • Fast 75 MB ISO • Free & Open Source",

@@ -284,6 +284,19 @@ public class OsDownloadHubActivity extends Activity {
                         "Info", v -> showInfoDialog(e),
                         "Open QEMU Hub", v -> startActivity(new Intent(this, EngineManagerActivity.class))
                 ));
+            } else if ("kali-arm64".equals(e.id)) {
+                body.addView(buildHeroOsCard(
+                        e,
+                        "Kali Linux 2026.4 ARM64",
+                        "NetInst  •  " + UiKit.formatBytes(e.sizeBytes) + "  •  Real Linux root (sudo su)",
+                        "REAL ROOT", Color.parseColor("#6366F1"),
+                        "MODE B • QEMU", Color.parseColor("#0EA5E9"),
+                        Color.parseColor("#131D3F"), Color.parseColor("#090E21"), Color.parseColor("#2E4380"),
+                        "Download Kali Linux (583 MB)",
+                        "Boot in Mode B (QEMU)  →",
+                        "Info / Tips", v -> showInfoDialog(e),
+                        "Disk Manager", v -> startActivity(new Intent(this, com.pocketpcx.desktop.storage.DiskManagerActivity.class))
+                ));
             } else if ("alpine-arm64".equals(e.id)) {
                 body.addView(buildHeroOsCard(
                         e,
@@ -539,7 +552,8 @@ public class OsDownloadHubActivity extends Activity {
                     cv.primaryBtn.setTextColor(Color.parseColor("#06090F"));
                     cv.primaryBtn.setText(cv.entry.kind == OsImageCatalog.Kind.DIRECT_ESD_MODE_A
                             ? "Install & Start PC  →"
-                            : (cv.entry.id.startsWith("alpine") ? "Boot in Mode B (QEMU)  →" : "Open in Mode B (QEMU)  →"));
+                            : ((cv.entry.id.startsWith("alpine") || cv.entry.id.startsWith("kali"))
+                                    ? "Boot in Mode B (QEMU)  →" : "Open in Mode B (QEMU)  →"));
                 } else {
                     cv.primaryBtn.setBackground(UiKit.pill(UiKit.ACCENT, 0, this));
                     cv.primaryBtn.setTextColor(Color.WHITE);
@@ -549,6 +563,8 @@ public class OsDownloadHubActivity extends Activity {
                         cv.primaryBtn.setText("Download Official Windows 11");
                     } else if ("win11-x64-en".equals(cv.entry.id)) {
                         cv.primaryBtn.setText("Download Windows 11 x64");
+                    } else if ("kali-arm64".equals(cv.entry.id)) {
+                        cv.primaryBtn.setText("Download Kali Linux (583 MB)");
                     } else {
                         cv.primaryBtn.setText("Download Alpine Linux (75 MB)");
                     }

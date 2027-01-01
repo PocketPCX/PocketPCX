@@ -35,7 +35,7 @@ public class UpdateManagerActivity extends Activity {
                 Color.parseColor("#112645"), Color.parseColor("#0A1322"), Color.parseColor("#2A4978"));
         hero.addView(UiKit.badge(this, "CURRENT • v" + currentVersion, UiKit.OK));
         hero.addView(UiKit.spacer(this, 8));
-        hero.addView(UiKit.text(this, "PocketPCX v" + currentVersion + " (Build 26)", 20, Color.WHITE, true));
+        hero.addView(UiKit.text(this, "PocketPCX v" + currentVersion + " (Build 27)", 20, Color.WHITE, true));
         TextView status = UiKit.text(this,
                 "In-app update prompts with multi-version changelogs and direct HTTPS APK installation. Your Windows files stay untouched.",
                 12, Color.parseColor("#C2D1E8"), false);
@@ -126,12 +126,12 @@ public class UpdateManagerActivity extends Activity {
         body.addView(ghCard);
 
         LinearLayout notes = UiKit.card(this);
-        notes.addView(UiKit.text(this, "What's New in v6.4.3", 14, UiKit.TEXT, true));
+        notes.addView(UiKit.text(this, "What's New in v6.4.4", 14, UiKit.TEXT, true));
         notes.addView(UiKit.text(this,
-                "• New Storage Cleaner (Tools & Advanced → Storage Cleaner, and Settings): breaks down exact space used (Windows C:, ISO/ESD images, cache, old update APKs, incomplete .part downloads, logs & backups)\n" +
-                "• Safe 1-Tap Clean Junk + optional ISO/ESD cleanup after Windows is already installed (reclaims ~6 GB safely without touching Windows C: or your files!)\n" +
-                "• Auto-prunes older cached update APKs before downloading a new release\n" +
-                "• Includes all v6.4.2 features: 1-tap Taskbar Center / Left toggle, OmniShizuku/Shizuku FAQ, in-PC update re-check, and direct APK downloads",
+                "• New Kali Linux 2026.4 ARM64 (NetInst, 583 MB) card inside OS Download Hub: official cdimage.kali.org direct resumable download with verified SHA-256 and full isolated Linux root (sudo su) inside Mode B (QEMU)\n" +
+                "• Fixed ISO Manager Mode B Architecture Auto-Switch: now recommends ARM64 (aarch64 + UEFI AAVMF) vs x86_64 (SeaBIOS / UEFI OVMF) automatically when booting an ISO\n" +
+                "• Added Unmount ISO from Mode B option so installed Linux/Windows VMs boot straight from the QCOW2 virtual disk\n" +
+                "• Includes all v6.4.3 / v6.4.2 features: Safe Storage Cleaner, 1-tap Taskbar Center / Left toggle, OmniShizuku/Shizuku FAQ, and direct in-app updates",
                 12, UiKit.MUTED, false));
         body.addView(notes);
     }

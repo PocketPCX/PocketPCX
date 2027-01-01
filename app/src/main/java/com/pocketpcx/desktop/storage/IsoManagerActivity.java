@@ -138,14 +138,34 @@ public class IsoManagerActivity extends Activity {
     }
 
     private void showActions(File f) {
-        String[] opts = {"Inspect Details & SHA-256", "Boot / Mount in Mode B (QEMU)", "Rename", "Delete"};
+        String[] opts = {
+                "Inspect Details & SHA-256",
+                "Boot / Mount in Mode B (QEMU)",
+                "Unmount ISO from Mode B",
+                "Rename",
+                "Delete"
+        };
         new AlertDialog.Builder(this).setTitle(f.getName())
                 .setItems(opts, (d, i) -> {
                     if (i == 0) inspectDetails(f);
                     else if (i == 1) mountAndBootModeB(f);
-                    else if (i == 2) renameDialog(f);
-                    else if (i == 3) confirmDelete(f);
+                    else if (i == 2) unmountFromModeB(f);
+                    else if (i == 3) renameDialog(f);
+                    else if (i == 4) confirmDelete(f);
                 }).show();
+    }
+
+    private void unmountFromModeB(File f) {
+        List<VmProfile> all = VmProfile.loadAll(this);
+        for (VmProfile p : all) {
+            if ("MODE_B_QEMU".equals(p.engineMode)) {
+                p.isoPath = "";
+                VmProfile.upsert(this, p);
+                Toast.makeText(this, "Unmounted ISO from Mode B (now boots virtual disk).", Toast.LENGTH_LONG).show();
+                return;
+            }
+        }
+        Toast.makeText(this, "No Mode B QEMU profile found.", Toast.LENGTH_SHORT).show();
     }
 
     private void inspectDetails(File f) {
@@ -180,17 +200,46 @@ public class IsoManagerActivity extends Activity {
     private void mountAndBootModeB(File f) {
         recordRecent(f.getName());
         List<VmProfile> all = VmProfile.loadAll(this);
+        VmProfile target = null;
         for (VmProfile p : all) {
             if ("MODE_B_QEMU".equals(p.engineMode)) {
-                p.isoPath = f.getAbsolutePath();
-                VmProfile.upsert(this, p);
-                Intent i = new Intent(this, DesktopHostActivity.class);
-                i.putExtra("profile_id", p.id);
-                startActivity(i);
-                return;
+                target = p;
+                break;
             }
         }
-        Toast.makeText(this, "Create a Mode B QEMU profile first.", Toast.LENGTH_SHORT).show();
+        if (target == null) {
+            Toast.makeText(this, "Create a Mode B QEMU profile first.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final VmProfile modeB = target;
+        final String hint = detectArchHint(f.getName());
+        final boolean isArmDetected = "ARM64".equals(hint);
+        final String[] choices = {
+                "ARM64 (aarch64 + UEFI AAVMF)" + (isArmDetected ? "  [Recommended]" : ""),
+                "x86_64 (SeaBIOS — Linux / Win10 / ReactOS)" + (!isArmDetected ? "  [Recommended]" : ""),
+                "x86_64 (UEFI OVMF — Modern x64)"
+        };
+        new AlertDialog.Builder(this)
+                .setTitle("Boot " + f.getName())
+                .setItems(choices, (d, which) -> {
+                    modeB.isoPath = f.getAbsolutePath();
+                    if (which == 0) {
+                        modeB.guestArch = "aarch64";
+                        modeB.firmware = "UEFI_AAVMF";
+                    } else if (which == 1) {
+                        modeB.guestArch = "x86_64";
+                        modeB.firmware = "SEABIOS";
+                    } else {
+                        modeB.guestArch = "x86_64";
+                        modeB.firmware = "UEFI_OVMF";
+                    }
+                    VmProfile.upsert(this, modeB);
+                    Intent i = new Intent(this, DesktopHostActivity.class);
+                    i.putExtra("profile_id", modeB.id);
+                    startActivity(i);
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void renameDialog(File f) {
