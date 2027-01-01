@@ -74,7 +74,7 @@ public class DiagnosticsActivity extends Activity {
         new Thread(() -> {
             StringBuilder sb = new StringBuilder();
             String ts = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date());
-            sb.append("PocketPCX v6.4.6 Diagnostic Report (sanitized)\n");
+            sb.append("PocketPCX v6.4.7 Diagnostic Report (sanitized)\n");
             sb.append("Generated: ").append(ts).append("\n\n");
             sb.append("[DEVICE]\n");
             sb.append("Android: ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT).append(")\n");
@@ -144,6 +144,18 @@ public class DiagnosticsActivity extends Activity {
                 } catch (Throwable ignored) {}
             } else {
                 sb.append("(No session events yet)\n");
+            }
+
+            File crashLog = new File(SandboxPaths.logsDir(this), "last_crash.log");
+            if (crashLog.isFile() && crashLog.length() > 0) {
+                sb.append("\n[LAST CRASH LOG]\n");
+                try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.FileReader(crashLog))) {
+                    String ln; int count = 0;
+                    while ((ln = br.readLine()) != null && count < 45) {
+                        sb.append(ln).append("\n");
+                        count++;
+                    }
+                } catch (Throwable ignored) {}
             }
 
             lastReport = sb.toString();

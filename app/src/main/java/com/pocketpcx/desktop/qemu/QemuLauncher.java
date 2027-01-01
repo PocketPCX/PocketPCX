@@ -69,18 +69,28 @@ public final class QemuLauncher {
         cmd.add("-m");
         cmd.add(safeRam + "M");
 
-        // Firmware & option ROM directory
-        File fwDir = SandboxPaths.firmwareDir(ctx);
+        // Firmware & option ROM directory (internal ext4 avoids FUSE/scoped-storage issues)
+        File fwDir = internalFirmwareDir(ctx);
         if (fwDir.isDirectory()) {
             cmd.add("-L");
             cmd.add(fwDir.getAbsolutePath());
         }
-        // Firmware selection (UEFI only when requested or on ARM64 virt; SeaBIOS default on x86_64)
-        if ("UEFI_OVMF".equals(p.firmware) || "UEFI_AAVMF".equals(p.firmware) || isArm) {
-            File fw = new File(fwDir, isArm ? "QEMU_EFI.fd" : "OVMF_CODE.fd");
+        // Firmware selection:
+        // - ARM64 virt MUST use QEMU_EFI.fd (64 MiB) via pflash
+        // - x86_64 q35 UEFI_OVMF MUST use OVMF_CODE.fd (3.5 MiB split EDK2) via pflash
+        //   (passing -bios OVMF_CODE.fd fails with "could not load PC BIOS" on QEMU 9.2.0!)
+        // - x86_64 SeaBIOS loads bios-256k.bin automatically via -L (even if stale UEFI_AAVMF is saved)
+        if (isArm) {
+            File fw = new File(fwDir, "QEMU_EFI.fd");
             if (fw.exists()) {
-                cmd.add("-bios");
-                cmd.add(fw.getAbsolutePath());
+                cmd.add("-drive");
+                cmd.add("if=pflash,format=raw,unit=0,readonly=on,file=" + fw.getAbsolutePath());
+            }
+        } else if ("UEFI_OVMF".equals(p.firmware)) {
+            File fw = new File(fwDir, "OVMF_CODE.fd");
+            if (fw.exists()) {
+                cmd.add("-drive");
+                cmd.add("if=pflash,format=raw,unit=0,readonly=on,file=" + fw.getAbsolutePath());
             }
         }
 
@@ -149,12 +159,13 @@ public final class QemuLauncher {
             }
         }
 
-        // Networking (loopback-safe user-mode SLIRP)
+        // Networking (loopback-safe user-mode SLIRP; ARM64 virt uses virtio-net-pci natively)
         if (!"none".equals(p.netDevice)) {
             cmd.add("-netdev");
             cmd.add("user,id=net0");
             cmd.add("-device");
-            cmd.add(("virtio-net".equals(p.netDevice) ? "virtio-net-pci" : "e1000") + ",netdev=net0");
+            String nic = (isArm || "virtio-net".equals(p.netDevice)) ? "virtio-net-pci" : "e1000";
+            cmd.add(nic + ",netdev=net0");
         }
 
         // Strictly loopback-only VNC & QMP sockets
@@ -180,9 +191,15 @@ public final class QemuLauncher {
                 + " • disk=" + diskLabel;
     }
 
-    /** Ensures bundled BIOS/UEFI firmware, option ROMs, and keymaps are extracted from APK assets before boot. */
+    public static File internalFirmwareDir(Context ctx) {
+        File d = new File(ctx.getFilesDir(), "qemu_firmware");
+        if (!d.exists()) d.mkdirs();
+        return d;
+    }
+
+    /** Ensures bundled BIOS/UEFI firmware, option ROMs, and keymaps are extracted to internal ext4 before boot. */
     public static void ensureBundledFirmware(Context ctx) {
-        File fwDir = SandboxPaths.firmwareDir(ctx);
+        File fwDir = internalFirmwareDir(ctx);
         byte[] buf = new byte[65536];
         for (String name : BUNDLED_FIRMWARE) {
             File target = new File(fwDir, name);

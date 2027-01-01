@@ -491,6 +491,10 @@ public class OsDownloadHubActivity extends Activity {
             startActivity(new Intent(this, EngineManagerActivity.class));
             return;
         }
+        if ("kali-arm64".equals(e.id)) {
+            com.pocketpcx.desktop.qemu.KaliSetupHelper.launchKali(this, f);
+            return;
+        }
         startActivity(new Intent(this, IsoManagerActivity.class));
     }
 

@@ -82,7 +82,7 @@ public final class VncClient {
     }
 
     private Socket connectWithRetry() throws Exception {
-        long deadline = System.currentTimeMillis() + 30_000L;
+        long deadline = System.currentTimeMillis() + 90_000L;
         Exception lastErr = null;
         while (running) {
             Socket s = new Socket();
@@ -173,12 +173,17 @@ public final class VncClient {
                         int rh = in.readUnsignedShort();
                         int enc = in.readInt();
                         if (enc == ENC_DESKTOP_SIZE) {
-                            if (rw > 0 && rh > 0 && rw <= 4096 && rh <= 4096) {
-                                width = rw;
-                                height = rh;
-                                framebuffer = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-                                rowBuf = new int[width * height];
-                                listener.onConnected(width, height, desktopName);
+                            if (rw > 0 && rh > 0 && rw <= 2560 && rh <= 1600) {
+                                try {
+                                    width = rw;
+                                    height = rh;
+                                    framebuffer = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+                                    rowBuf = new int[width * height];
+                                    listener.onConnected(width, height, desktopName);
+                                } catch (OutOfMemoryError oom) {
+                                    listener.onDisconnected("Out of memory resizing VNC framebuffer to " + rw + "x" + rh);
+                                    return;
+                                }
                             }
                             continue;
                         }

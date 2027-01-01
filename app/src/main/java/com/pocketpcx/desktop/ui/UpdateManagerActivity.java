@@ -35,7 +35,7 @@ public class UpdateManagerActivity extends Activity {
                 Color.parseColor("#112645"), Color.parseColor("#0A1322"), Color.parseColor("#2A4978"));
         hero.addView(UiKit.badge(this, "CURRENT • v" + currentVersion, UiKit.OK));
         hero.addView(UiKit.spacer(this, 8));
-        hero.addView(UiKit.text(this, "PocketPCX v" + currentVersion + " (Build 29)", 20, Color.WHITE, true));
+        hero.addView(UiKit.text(this, "PocketPCX v" + currentVersion + " (Build 30)", 20, Color.WHITE, true));
         TextView status = UiKit.text(this,
                 "In-app update prompts with multi-version changelogs and direct HTTPS APK installation. Your Windows files stay untouched.",
                 12, Color.parseColor("#C2D1E8"), false);
@@ -126,12 +126,14 @@ public class UpdateManagerActivity extends Activity {
         body.addView(ghCard);
 
         LinearLayout notes = UiKit.card(this);
-        notes.addView(UiKit.text(this, "What's New in v6.4.6", 14, UiKit.TEXT, true));
+        notes.addView(UiKit.text(this, "What's New in v6.4.7", 14, UiKit.TEXT, true));
         notes.addView(UiKit.text(this,
-                "• Fixed real Start Menu Profile Username in Mode A: custom name entered during setup now displays at the bottom of the Windows 11 Start Menu via POCKETPCX_USERNAME in rebuilt libpocketnt.so (C:\\Users\\user stays safe for app compatibility)\n" +
-                "• Redesigned First-Time Setup (OOBE) into ONE single sleek Windows 11-style page right at the start with live Start Menu preview\n" +
-                "• Added direct 1-tap Kali Linux 2026.4 ARM64 (Mode B) card right on Home + Mode B empty-boot CTA for instant download or QEMU ARM64 boot\n" +
-                "• Preserves genuine Mode B Microsoft Account routing (zero fake logins), Storage Cleaner, Taskbar Center, and OmniShizuku/Shizuku FAQ",
+                "• Fixed QEMU 'could not load PC BIOS OVMF_CODE.fd' exit (1): switched both OVMF_CODE.fd and QEMU_EFI.fd to pflash inside internal ext4 storage and blocked stale UEFI_AAVMF on x86_64\n" +
+                "• Fixed Kali Linux ARM64 networking: ARM64 Mode B now always uses virtio-net-pci so Kali NetInst gets internet/DHCP cleanly\n" +
+                "• Added 1-tap Kali Linux disk auto-setup (KaliSetupHelper): creates a 20 GB dynamic QCOW2 disk (~256 KB initially) & lets you pick Installer vs Installed Disk from Home, Virtual PC, or OS Download Hub\n" +
+                "• Fixed Mode B Keyboard & Touch: added floating ⌨ button, KBD/SPC/BKSP keys, real CTRL/ALT latches, and fixed Enter/Backspace/Tab/Esc/Arrow/F1–F12 X11 keysyms\n" +
+                "• Extended ARM64 UEFI VNC (90s) & QMP (75s) startup timeouts with honest 'Booting ARM64 UEFI (20–60s)...' status pill\n" +
+                "• Preserves v6.4.6 Start Menu username (POCKETPCX_USERNAME) and 1-page Windows 11 Setup (OOBE)",
                 12, UiKit.MUTED, false));
         body.addView(notes);
     }

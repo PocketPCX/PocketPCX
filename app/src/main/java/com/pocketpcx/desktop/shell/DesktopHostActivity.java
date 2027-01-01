@@ -136,6 +136,8 @@ public class DesktopHostActivity extends Activity {
     private volatile boolean logTailRunning = false;
     private boolean modeB = false;
     private boolean modeBPaused = false;
+    private volatile boolean modeBCtrlLatch = false;
+    private volatile boolean modeBAltLatch = false;
     private boolean shellIsReady = false;
     private boolean keepScreenOn = false;
     private android.app.Dialog quickMenuDialog;
@@ -191,6 +193,8 @@ public class DesktopHostActivity extends Activity {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         } else {
             surface = new SurfaceView(this);
+            surface.setFocusable(true);
+            surface.setFocusableInTouchMode(true);
             surface.setOnTouchListener(this::handleTouchModeB);
             surface.getHolder().addCallback(new SurfaceHolder.Callback() {
                 @Override public void surfaceCreated(SurfaceHolder holder) {
@@ -1379,14 +1383,25 @@ public class DesktopHostActivity extends Activity {
                 row.addView(kb);
             }
         } else {
-            String[] labels = {"ESC", "TAB", "CTRL", "ALT", "WIN", "ENT", "←", "↑", "↓", "→", "C+A+D", "✕"};
-            int[] keysyms = {0xff1b, 0xff09, 0xffe3, 0xffe9, 0xffeb, 0xff0d, 0xff51, 0xff52, 0xff54, 0xff53, -1, -3};
+            String[] labels = {"KBD", "ESC", "TAB", "CTRL", "ALT", "WIN", "SPC", "BKSP", "ENT", "←", "↑", "↓", "→", "C+A+D", "✕"};
+            int[] keysyms = {-2, 0xff1b, 0xff09, 0xffe3, 0xffe9, 0xffeb, 0x0020, 0xff08, 0xff0d, 0xff51, 0xff52, 0xff54, 0xff53, -1, -3};
             for (int i = 0; i < labels.length; i++) {
                 final int sym = keysyms[i];
                 Button kb = makeCompactKey(labels[i], sym == -3 ? UiKit.ERR : UiKit.SURFACE_ALT);
                 kb.setOnClickListener(v -> {
-                    if (sym == -3) softKeyBar.setVisibility(View.GONE);
-                    else sendKeySymModeB(sym);
+                    if (sym == -3) { softKeyBar.setVisibility(View.GONE); return; }
+                    if (sym == -2) { toggleSoftKeyboardModeB(); return; }
+                    if (sym == 0xffe3) {
+                        modeBCtrlLatch = !modeBCtrlLatch;
+                        kb.setBackground(UiKit.chipButton(this, "", modeBCtrlLatch ? UiKit.ACCENT : UiKit.SURFACE_ALT, Color.WHITE).getBackground());
+                        return;
+                    }
+                    if (sym == 0xffe9) {
+                        modeBAltLatch = !modeBAltLatch;
+                        kb.setBackground(UiKit.chipButton(this, "", modeBAltLatch ? UiKit.ACCENT : UiKit.SURFACE_ALT, Color.WHITE).getBackground());
+                        return;
+                    }
+                    sendKeySymModeB(sym);
                 });
                 row.addView(kb);
             }
@@ -1507,6 +1522,7 @@ public class DesktopHostActivity extends Activity {
 
     private void setBootChip(String text) {
         runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed() || bootChip == null) return;
             if (text == null || text.isEmpty()) {
                 bootChip.setVisibility(View.GONE);
             } else {
@@ -1518,17 +1534,23 @@ public class DesktopHostActivity extends Activity {
 
     private void appendLog(String line) {
         runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed() || consoleLog == null || logScroll == null) return;
             if (consoleLog.length() > 12000) {
                 CharSequence cur = consoleLog.getText();
                 consoleLog.setText(cur.subSequence(cur.length() - 6000, cur.length()));
             }
             consoleLog.append(line + "\n");
-            logScroll.post(() -> logScroll.fullScroll(View.FOCUS_DOWN));
+            logScroll.post(() -> {
+                if (!isFinishing() && !isDestroyed() && logScroll != null) {
+                    logScroll.fullScroll(View.FOCUS_DOWN);
+                }
+            });
         });
     }
 
     private void showCenterAction(String text, View.OnClickListener onClick) {
         runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed() || actionCtaBtn == null) return;
             actionCtaBtn.setText(text);
             actionCtaBtn.setOnClickListener(onClick);
             actionCtaBtn.setVisibility(View.VISIBLE);
@@ -1911,7 +1933,9 @@ public class DesktopHostActivity extends Activity {
                         });
 
                 // Start VNC/RFB immediately with retry loop so we never miss the first BIOS/OS frame
-                setBootChip("Connecting display...");
+                boolean isArmGuest = profile.guestArch != null
+                        && (profile.guestArch.contains("arm64") || profile.guestArch.contains("aarch64"));
+                setBootChip(isArmGuest ? "Booting ARM64 UEFI (20–60s)..." : "Connecting display...");
                 vnc = new VncClient("127.0.0.1", QemuLauncher.VNC_PORT, new VncClient.Listener() {
                     @Override public void onConnected(int w, int h, String name) {
                         guestW = w;
@@ -1939,7 +1963,7 @@ public class DesktopHostActivity extends Activity {
                 // Retry QMP connection cleanly while QEMU finishes TCG/firmware initialization
                 new Thread(() -> {
                     boolean qmpOk = false;
-                    long deadline = System.currentTimeMillis() + 25_000L;
+                    long deadline = System.currentTimeMillis() + 75_000L;
                     while (!stopping && proc == activeProc && proc.isAlive() && System.currentTimeMillis() < deadline) {
                         if (qmp != null && qmp.connect(1200)) {
                             qmpOk = true;
@@ -2057,7 +2081,28 @@ public class DesktopHostActivity extends Activity {
         }
     }
 
+    private void postModeBInput(Runnable r) {
+        if (stopping || modeBInputExec.isShutdown()) return;
+        try {
+            modeBInputExec.execute(r);
+        } catch (Throwable ignored) { }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void toggleSoftKeyboardModeB() {
+        if (surface == null) return;
+        try {
+            surface.requestFocus();
+            android.view.inputmethod.InputMethodManager imm =
+                    (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+            if (imm != null) {
+                imm.toggleSoftInput(android.view.inputmethod.InputMethodManager.SHOW_FORCED, 0);
+            }
+        } catch (Throwable ignored) { }
+    }
+
     private boolean handleTouchModeB(View v, MotionEvent e) {
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) v.requestFocus();
         if (vnc == null || v.getWidth() == 0 || v.getHeight() == 0) return false;
         int left = modeBDstRect.width() > 0 ? modeBDstRect.left : 0;
         int top = modeBDstRect.height() > 0 ? modeBDstRect.top : 0;
@@ -2070,19 +2115,28 @@ public class DesktopHostActivity extends Activity {
         final int act = e.getActionMasked();
         final int mask = (act == MotionEvent.ACTION_DOWN || act == MotionEvent.ACTION_MOVE) ? 1 : 0;
         final VncClient vncRef = vnc;
-        modeBInputExec.execute(() -> vncRef.sendPointer(gx, gy, mask));
+        postModeBInput(() -> vncRef.sendPointer(gx, gy, mask));
         return true;
     }
 
     private void sendKeySymModeB(int sym) {
         final VncClient vncRef = vnc;
         if (vncRef == null) return;
-        modeBInputExec.execute(() -> {
+        final boolean useCtrl = modeBCtrlLatch;
+        final boolean useAlt = modeBAltLatch;
+        modeBCtrlLatch = false;
+        modeBAltLatch = false;
+        postModeBInput(() -> {
             if (sym == -1) {
                 vncRef.sendKey(0xffe3, true); vncRef.sendKey(0xffe9, true); vncRef.sendKey(0xffff, true);
                 vncRef.sendKey(0xffff, false); vncRef.sendKey(0xffe9, false); vncRef.sendKey(0xffe3, false);
             } else {
-                vncRef.sendKey(sym, true); vncRef.sendKey(sym, false);
+                if (useCtrl) vncRef.sendKey(0xffe3, true);
+                if (useAlt) vncRef.sendKey(0xffe9, true);
+                vncRef.sendKey(sym, true);
+                vncRef.sendKey(sym, false);
+                if (useAlt) vncRef.sendKey(0xffe9, false);
+                if (useCtrl) vncRef.sendKey(0xffe3, false);
             }
         });
     }
@@ -2098,11 +2152,29 @@ public class DesktopHostActivity extends Activity {
         }
         final VncClient vncRef = vnc;
         if (vncRef != null && (event.getAction() == KeyEvent.ACTION_DOWN || event.getAction() == KeyEvent.ACTION_UP)) {
-            int uni = event.getUnicodeChar();
-            int sym = uni > 0 ? uni : mapKeyCodeToKeysym(event.getKeyCode());
+            int kc = event.getKeyCode();
+            // Check special X11 keysyms FIRST so Enter sends 0xff0d (NOT 0x0a) and Backspace sends 0xff08
+            int sym = mapKeyCodeToKeysym(kc);
+            if (sym == 0) {
+                int uni = event.getUnicodeChar();
+                if (uni >= 0x20) sym = uni;
+            }
             if (sym > 0) {
                 boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
-                modeBInputExec.execute(() -> vncRef.sendKey(sym, down));
+                final boolean useCtrl = down && modeBCtrlLatch;
+                final boolean useAlt = down && modeBAltLatch;
+                if (down && (useCtrl || useAlt)) {
+                    modeBCtrlLatch = false;
+                    modeBAltLatch = false;
+                }
+                final int finalSym = sym;
+                postModeBInput(() -> {
+                    if (useCtrl) vncRef.sendKey(0xffe3, true);
+                    if (useAlt) vncRef.sendKey(0xffe9, true);
+                    vncRef.sendKey(finalSym, down);
+                    if (useAlt) vncRef.sendKey(0xffe9, false);
+                    if (useCtrl) vncRef.sendKey(0xffe3, false);
+                });
                 return true;
             }
         }
@@ -2111,14 +2183,39 @@ public class DesktopHostActivity extends Activity {
 
     private static int mapKeyCodeToKeysym(int kc) {
         switch (kc) {
-            case KeyEvent.KEYCODE_ENTER: return 0xff0d;
+            case KeyEvent.KEYCODE_ENTER:
+            case KeyEvent.KEYCODE_NUMPAD_ENTER: return 0xff0d;
             case KeyEvent.KEYCODE_DEL: return 0xff08;
+            case KeyEvent.KEYCODE_FORWARD_DEL: return 0xffff;
             case KeyEvent.KEYCODE_TAB: return 0xff09;
             case KeyEvent.KEYCODE_ESCAPE: return 0xff1b;
+            case KeyEvent.KEYCODE_SPACE: return 0x0020;
             case KeyEvent.KEYCODE_DPAD_LEFT: return 0xff51;
             case KeyEvent.KEYCODE_DPAD_UP: return 0xff52;
             case KeyEvent.KEYCODE_DPAD_RIGHT: return 0xff53;
             case KeyEvent.KEYCODE_DPAD_DOWN: return 0xff54;
+            case KeyEvent.KEYCODE_MOVE_HOME: return 0xff50;
+            case KeyEvent.KEYCODE_MOVE_END: return 0xff57;
+            case KeyEvent.KEYCODE_PAGE_UP: return 0xff55;
+            case KeyEvent.KEYCODE_PAGE_DOWN: return 0xff56;
+            case KeyEvent.KEYCODE_SHIFT_LEFT: return 0xffe1;
+            case KeyEvent.KEYCODE_SHIFT_RIGHT: return 0xffe2;
+            case KeyEvent.KEYCODE_CTRL_LEFT: return 0xffe3;
+            case KeyEvent.KEYCODE_CTRL_RIGHT: return 0xffe4;
+            case KeyEvent.KEYCODE_ALT_LEFT: return 0xffe9;
+            case KeyEvent.KEYCODE_ALT_RIGHT: return 0xffea;
+            case KeyEvent.KEYCODE_F1: return 0xffbe;
+            case KeyEvent.KEYCODE_F2: return 0xffbf;
+            case KeyEvent.KEYCODE_F3: return 0xffc0;
+            case KeyEvent.KEYCODE_F4: return 0xffc1;
+            case KeyEvent.KEYCODE_F5: return 0xffc2;
+            case KeyEvent.KEYCODE_F6: return 0xffc3;
+            case KeyEvent.KEYCODE_F7: return 0xffc4;
+            case KeyEvent.KEYCODE_F8: return 0xffc5;
+            case KeyEvent.KEYCODE_F9: return 0xffc6;
+            case KeyEvent.KEYCODE_F10: return 0xffc7;
+            case KeyEvent.KEYCODE_F11: return 0xffc8;
+            case KeyEvent.KEYCODE_F12: return 0xffc9;
             default: return 0;
         }
     }

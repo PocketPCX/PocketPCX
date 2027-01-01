@@ -37,29 +37,31 @@ public final class NetworkMonitor {
 
     public static Status inspect(Context ctx) {
         Status s = new Status();
-        ConnectivityManager cm = (ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE);
-        if (cm == null) return s;
-        Network net = cm.getActiveNetwork();
-        if (net == null) return s;
-        NetworkCapabilities caps = cm.getNetworkCapabilities(net);
-        if (caps != null) {
-            s.connected = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
-            s.validatedInternet = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
-            s.metered = !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED);
-            s.downKbps = caps.getLinkDownstreamBandwidthKbps();
-            s.upKbps = caps.getLinkUpstreamBandwidthKbps();
-            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) s.transport = "Wi-Fi";
-            else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) s.transport = "Cellular";
-            else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) s.transport = "Ethernet";
-            else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) s.transport = "VPN";
-            else s.transport = "Other";
-        }
-        LinkProperties lp = cm.getLinkProperties(net);
-        if (lp != null) {
-            for (InetAddress addr : lp.getDnsServers()) {
-                if (addr.getHostAddress() != null) s.dnsServers.add(addr.getHostAddress());
+        try {
+            ConnectivityManager cm = (ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return s;
+            Network net = cm.getActiveNetwork();
+            if (net == null) return s;
+            NetworkCapabilities caps = cm.getNetworkCapabilities(net);
+            if (caps != null) {
+                s.connected = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+                s.validatedInternet = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+                s.metered = !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED);
+                s.downKbps = caps.getLinkDownstreamBandwidthKbps();
+                s.upKbps = caps.getLinkUpstreamBandwidthKbps();
+                if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) s.transport = "Wi-Fi";
+                else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) s.transport = "Cellular";
+                else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) s.transport = "Ethernet";
+                else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) s.transport = "VPN";
+                else s.transport = "Other";
             }
-        }
+            LinkProperties lp = cm.getLinkProperties(net);
+            if (lp != null) {
+                for (InetAddress addr : lp.getDnsServers()) {
+                    if (addr.getHostAddress() != null) s.dnsServers.add(addr.getHostAddress());
+                }
+            }
+        } catch (Throwable ignored) { }
         return s;
     }
 

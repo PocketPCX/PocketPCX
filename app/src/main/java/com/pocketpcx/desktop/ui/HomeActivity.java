@@ -108,7 +108,7 @@ public class HomeActivity extends Activity {
     }
 
     private void render() {
-        body = UiKit.pageRoot(this, "PocketPCX", "v6.4.6  •  ARM64 PC Platform");
+        body = UiKit.pageRoot(this, "PocketPCX", "v6.4.7  •  ARM64 PC Platform");
 
         boolean hasRootfs = new File(SandboxPaths.rootfsDir(this), "Windows/System32/ntdll.dll").exists();
         boolean hasQemu = SandboxPaths.hasQemuBinary(this, "x86_64") || SandboxPaths.hasQemuBinary(this, "aarch64");
@@ -184,11 +184,16 @@ public class HomeActivity extends Activity {
         addRow("Tools & Advanced", "ISO, Disk, Engine, Apps", "⚙", "#232C3F", () -> open(ToolsActivity.class),
                "Settings", "Theme, Arrow & Backup", "☰", "#1D2638", () -> open(SettingsActivity.class));
 
-        File kaliIso = findKaliIso();
+        File kaliIso = com.pocketpcx.desktop.qemu.KaliSetupHelper.findKaliIso(this);
+        File kaliDisk = com.pocketpcx.desktop.qemu.KaliSetupHelper.findKaliDisk(this);
+        boolean kaliReady = kaliIso != null || kaliDisk != null;
         addFooterActionRow(
-                kaliIso != null ? "Kali Linux ARM64  •  READY" : "Kali Linux 2026.4 ARM64 (Mode B)",
-                kaliIso != null ? "Tap to boot Kali in QEMU (real root: sudo su)" : "583 MB official ISO • Real Linux root in QEMU",
-                "🐉", "#0E3440", () -> launchKaliModeB(kaliIso));
+                kaliReady ? "Kali Linux ARM64  •  READY" : "Kali Linux 2026.4 ARM64 (Mode B)",
+                kaliReady ? "Tap to boot Kali in QEMU (1-tap disk setup & root)" : "583 MB official ISO • Real Linux root in QEMU",
+                "🐉", "#0E3440", () -> {
+                    if (kaliReady) com.pocketpcx.desktop.qemu.KaliSetupHelper.launchKali(this, kaliIso);
+                    else open(OsDownloadHubActivity.class);
+                });
 
         addFooterActionRow("System Update", "Check & install latest APK", "↓", "#0F3D2E",
                 () -> UpdateDialog.checkAndShowIfAvailable(this, GitHubUpdateChecker.getInstalledVersion(this), true));
@@ -237,6 +242,26 @@ public class HomeActivity extends Activity {
         Intent i = new Intent(this, DesktopHostActivity.class);
         for (VmProfile p : all) {
             if (mode.equals(p.engineMode)) {
+                if ("MODE_B_QEMU".equals(mode)) {
+                    boolean hasIso = p.isoPath != null && !p.isoPath.isEmpty() && new File(p.isoPath).isFile();
+                    boolean hasDisk = com.pocketpcx.desktop.qemu.QemuLauncher.isValidDiskFile(p.diskPath);
+                    if (!hasIso && !hasDisk) {
+                        File kaliIso = com.pocketpcx.desktop.qemu.KaliSetupHelper.findKaliIso(this);
+                        File kaliDisk = com.pocketpcx.desktop.qemu.KaliSetupHelper.findKaliDisk(this);
+                        if (kaliIso != null || kaliDisk != null) {
+                            com.pocketpcx.desktop.qemu.KaliSetupHelper.launchKali(this, kaliIso);
+                            return;
+                        }
+                        if (hasAnyIso()) {
+                            open(IsoManagerActivity.class);
+                            Toast.makeText(this, "Select a downloaded ISO to boot in Mode B.", Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        open(OsDownloadHubActivity.class);
+                        Toast.makeText(this, "Download Kali Linux or import an ISO for Mode B.", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                }
                 i.putExtra("profile_id", p.id);
                 break;
             }
@@ -255,39 +280,6 @@ public class HomeActivity extends Activity {
             if (f.isFile() && !f.getName().endsWith(".part") && f.length() > 1024 * 1024) return true;
         }
         return false;
-    }
-
-    private File findKaliIso() {
-        File[] files = SandboxPaths.isosDir(this).listFiles();
-        if (files == null) return null;
-        for (File f : files) {
-            String n = f.getName().toLowerCase(java.util.Locale.US);
-            if (f.isFile() && !n.endsWith(".part") && n.contains("kali") && n.endsWith(".iso") && f.length() > 100L * 1024L * 1024L) {
-                return f;
-            }
-        }
-        return null;
-    }
-
-    private void launchKaliModeB(File kaliIso) {
-        if (kaliIso == null) {
-            open(OsDownloadHubActivity.class);
-            return;
-        }
-        List<VmProfile> all = VmProfile.loadAll(this);
-        for (VmProfile p : all) {
-            if ("MODE_B_QEMU".equals(p.engineMode)) {
-                p.guestArch = "aarch64";
-                p.firmware = "UEFI_AAVMF";
-                p.isoPath = kaliIso.getAbsolutePath();
-                VmProfile.upsert(this, p);
-                Intent i = new Intent(this, DesktopHostActivity.class);
-                i.putExtra("profile_id", p.id);
-                startActivity(i);
-                return;
-            }
-        }
-        Toast.makeText(this, "No Mode B QEMU profile found.", Toast.LENGTH_SHORT).show();
     }
 
     private void updateDlBanner(DownloadForegroundService.Snapshot s) {

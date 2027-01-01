@@ -232,6 +232,29 @@ public final class HostUnitTests {
             fakeRootfs.delete();
         }
 
+        // 7. Mode B QEMU / Kali Linux ARM64 regression checks
+        {
+            String qemuSrc = java.nio.file.Files.readString(java.nio.file.Paths.get(
+                    "app/src/main/java/com/pocketpcx/desktop/qemu/QemuLauncher.java"));
+            String hostSrc = java.nio.file.Files.readString(java.nio.file.Paths.get(
+                    "app/src/main/java/com/pocketpcx/desktop/shell/DesktopHostActivity.java"));
+            check("QemuLauncher uses pflash (never -bios) for OVMF_CODE.fd/QEMU_EFI.fd",
+                    qemuSrc.contains("if=pflash,format=raw,unit=0,readonly=on,file=")
+                            && !qemuSrc.contains("cmd.add(\"-bios\")"));
+            check("QemuLauncher uses virtio-net-pci for ARM64",
+                    qemuSrc.contains("isArm || \"virtio-net\".equals(p.netDevice)"));
+            check("DesktopHostActivity checks mapKeyCodeToKeysym before getUnicodeChar",
+                    hostSrc.indexOf("int sym = mapKeyCodeToKeysym(kc);") > 0
+                            && hostSrc.indexOf("int sym = mapKeyCodeToKeysym(kc);")
+                                < hostSrc.indexOf("int uni = event.getUnicodeChar();"));
+            byte[] ovmf = java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(
+                    "app/src/main/assets/firmware/OVMF_CODE.fd"));
+            byte[] aavmf = java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(
+                    "app/src/main/assets/firmware/QEMU_EFI.fd"));
+            check("OVMF_CODE.fd has _FVH signature", ovmf.length > 0x100 && new String(ovmf, 0x28, 4, StandardCharsets.US_ASCII).equals("_FVH"));
+            check("QEMU_EFI.fd is 64 MiB with _FVH signature", aavmf.length == 67108864 && new String(aavmf, 0x1028, 4, StandardCharsets.US_ASCII).equals("_FVH"));
+        }
+
         // Cleanup
         fakeQemu.delete();
         x64Elf.delete();
