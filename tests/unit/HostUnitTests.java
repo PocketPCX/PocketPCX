@@ -258,6 +258,18 @@ public final class HostUnitTests {
                             && hostSrc.contains("wheelDelta > 0 ? 8 : 16")
                             && java.nio.file.Files.exists(java.nio.file.Paths.get(
                                     "app/src/main/java/com/pocketpcx/desktop/shell/ScrollCapsuleView.java")));
+            String panelSrc = java.nio.file.Files.readString(java.nio.file.Paths.get(
+                    "app/src/main/java/com/pocketpcx/desktop/shell/PocketNtPanelView.java"));
+            String prefsDisplaySrc = java.nio.file.Files.readString(java.nio.file.Paths.get(
+                    "app/src/main/java/com/pocketpcx/desktop/shell/DesktopDisplayPrefs.java"));
+            check("Horizontal scroll & mini cursor pad wired for Mode A + Mode B",
+                    panelSrc.contains("sendHorizontalScroll")
+                            && panelSrc.contains("wheelSideways(delta)")
+                            && panelSrc.contains("moveCursorBy(")
+                            && hostSrc.contains("panelView.sendHorizontalScroll(wheelDelta)")
+                            && hostSrc.contains("panelView.moveCursorBy(dxPx, dyPx)")
+                            && hostSrc.contains("wheelDelta > 0 ? 64 : 32")
+                            && prefsDisplaySrc.contains("scrollRailPadMode"));
         }
 
         // Cleanup

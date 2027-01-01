@@ -127,6 +127,8 @@ public class DesktopHostActivity extends Activity {
     private volatile long modeBFrameSeq = 0L;
     private volatile int modeBLastX = 320;
     private volatile int modeBLastY = 240;
+    private volatile float modeBCursorXf = 320f;
+    private volatile float modeBCursorYf = 240f;
     private final Rect modeBDstRect = new Rect();
     private final java.util.concurrent.ExecutorService modeBInputExec =
             java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
@@ -592,7 +594,7 @@ public class DesktopHostActivity extends Activity {
 
         List<QuickControlDialog.TileItem> more = new ArrayList<>();
         more.add(new QuickControlDialog.TileItem(
-                "Scroll Rail", displayPrefs.scrollRailEnabled ? "ON" : "OFF",
+                "Scroll & Pad", displayPrefs.scrollRailEnabled ? (displayPrefs.scrollRailPadMode ? "PAD" : "RAIL") : "OFF",
                 QuickControlDialog.ICON_MOUSE,
                 0xFF0284C7, 0xFF38BDF8, displayPrefs.scrollRailEnabled, true, this::toggleScrollCapsule));
         more.add(new QuickControlDialog.TileItem(
@@ -2119,9 +2121,12 @@ public class DesktopHostActivity extends Activity {
     private void initScrollCapsule() {
         scrollCapsule = new ScrollCapsuleView(this);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                UiKit.dp(this, 42), UiKit.dp(this, 212), Gravity.TOP | Gravity.END);
+                UiKit.dp(this, displayPrefs.scrollRailPadMode ? 116 : 46),
+                UiKit.dp(this, displayPrefs.scrollRailPadMode ? 244 : 252),
+                Gravity.TOP | Gravity.END);
         scrollCapsule.setLayoutParams(lp);
-        scrollCapsule.configure(displayPrefs.scrollRailRight, displayPrefs.scrollRailYFraction, displayPrefs.scrollRailCollapsed);
+        scrollCapsule.configure(displayPrefs.scrollRailRight, displayPrefs.scrollRailYFraction,
+                displayPrefs.scrollRailCollapsed, displayPrefs.scrollRailPadMode);
         scrollCapsule.setVisibility(displayPrefs.scrollRailEnabled ? View.VISIBLE : View.GONE);
         scrollCapsule.setListener(new ScrollCapsuleView.Listener() {
             @Override
@@ -2138,6 +2143,45 @@ public class DesktopHostActivity extends Activity {
                         vncRef.sendPointer(gx, gy, btn);
                         vncRef.sendPointer(gx, gy, 0);
                     });
+                }
+            }
+
+            @Override
+            public void onHorizontalScroll(int wheelDelta) {
+                if (!modeB) {
+                    if (panelView != null) panelView.sendHorizontalScroll(wheelDelta);
+                } else {
+                    final VncClient vncRef = vnc;
+                    if (vncRef == null) return;
+                    final int gx = Math.max(0, Math.min(Math.max(1, guestW - 1), modeBLastX));
+                    final int gy = Math.max(0, Math.min(Math.max(1, guestH - 1), modeBLastY));
+                    final int btn = wheelDelta > 0 ? 64 : 32; // RFB wheel right = bit 6 (64), left = bit 5 (32)
+                    postModeBInput(() -> {
+                        vncRef.sendPointer(gx, gy, btn);
+                        vncRef.sendPointer(gx, gy, 0);
+                    });
+                }
+            }
+
+            @Override
+            public void onCursorMove(float dxPx, float dyPx) {
+                if (!modeB) {
+                    if (panelView != null) panelView.moveCursorBy(dxPx, dyPx);
+                } else {
+                    final VncClient vncRef = vnc;
+                    if (vncRef == null) return;
+                    int viewW = modeBDstRect.width() > 0 ? modeBDstRect.width() : Math.max(1, root != null ? root.getWidth() : 1);
+                    int viewH = modeBDstRect.height() > 0 ? modeBDstRect.height() : Math.max(1, root != null ? root.getHeight() : 1);
+                    float maxX = Math.max(1, guestW - 1);
+                    float maxY = Math.max(1, guestH - 1);
+                    float sens = 1.35f * Math.max(0.4f, Math.min(3.0f, displayPrefs.pointerSpeed));
+                    modeBCursorXf = Math.max(0f, Math.min(maxX, modeBCursorXf + dxPx * (guestW / (float) viewW) * sens));
+                    modeBCursorYf = Math.max(0f, Math.min(maxY, modeBCursorYf + dyPx * (guestH / (float) viewH) * sens));
+                    final int gx = Math.round(modeBCursorXf);
+                    final int gy = Math.round(modeBCursorYf);
+                    modeBLastX = gx;
+                    modeBLastY = gy;
+                    postModeBInput(() -> vncRef.sendPointer(gx, gy, 0));
                 }
             }
 
@@ -2174,10 +2218,11 @@ public class DesktopHostActivity extends Activity {
             }
 
             @Override
-            public void onPositionChanged(boolean alignRight, float yFraction, boolean collapsed) {
+            public void onPositionChanged(boolean alignRight, float yFraction, boolean collapsed, boolean padMode) {
                 displayPrefs.scrollRailRight = alignRight;
                 displayPrefs.scrollRailYFraction = yFraction;
                 displayPrefs.scrollRailCollapsed = collapsed;
+                displayPrefs.scrollRailPadMode = padMode;
                 displayPrefs.save(DesktopHostActivity.this);
             }
         });
@@ -2190,13 +2235,14 @@ public class DesktopHostActivity extends Activity {
         if (displayPrefs.scrollRailEnabled) displayPrefs.scrollRailCollapsed = false;
         displayPrefs.save(this);
         if (scrollCapsule != null) {
-            scrollCapsule.configure(displayPrefs.scrollRailRight, displayPrefs.scrollRailYFraction, displayPrefs.scrollRailCollapsed);
+            scrollCapsule.configure(displayPrefs.scrollRailRight, displayPrefs.scrollRailYFraction,
+                    displayPrefs.scrollRailCollapsed, displayPrefs.scrollRailPadMode);
             scrollCapsule.setVisibility(displayPrefs.scrollRailEnabled ? View.VISIBLE : View.GONE);
             if (displayPrefs.scrollRailEnabled) scrollCapsule.wake();
         }
         Toast.makeText(this, displayPrefs.scrollRailEnabled
-                ? "Scroll Rail ON — drag ⠿ to move, double-tap ⠿ to tuck"
-                : "Scroll Rail hidden (re-enable in ≡ → More Tools)", Toast.LENGTH_SHORT).show();
+                ? "Scroll & Pad ON — tap ⇅/⊹ pill to switch, drag ⠿ to move"
+                : "Scroll & Pad hidden (re-enable in ≡ → More Tools)", Toast.LENGTH_SHORT).show();
     }
 
     private boolean handleTouchModeB(View v, MotionEvent e) {
@@ -2210,6 +2256,8 @@ public class DesktopHostActivity extends Activity {
         float ny = Math.max(0f, Math.min(1f, (e.getY() - top) / (float) Math.max(1, dh)));
         final int gx = Math.round(nx * Math.max(1, guestW - 1));
         final int gy = Math.round(ny * Math.max(1, guestH - 1));
+        modeBCursorXf = gx;
+        modeBCursorYf = gy;
         modeBLastX = gx;
         modeBLastY = gy;
         final int act = e.getActionMasked();

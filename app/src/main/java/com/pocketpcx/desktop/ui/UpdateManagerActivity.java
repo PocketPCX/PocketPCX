@@ -126,13 +126,13 @@ public class UpdateManagerActivity extends Activity {
         body.addView(ghCard);
 
         LinearLayout notes = UiKit.card(this);
-        notes.addView(UiKit.text(this, "What's New in v6.4.8", 14, UiKit.TEXT, true));
+        notes.addView(UiKit.text(this, "What's New in v6.4.9", 14, UiKit.TEXT, true));
         notes.addView(UiKit.text(this,
-                "• New unique Vertical Tactile Scroll & Mouse Capsule (ScrollCapsuleView): slim frosted vertical edge rail with engraved roller track, glowing puck, haptic ticks, inertial momentum glide, ▲/▼ nudge buttons, and micro L | R click strip\n" +
-                "• Works in BOTH Mode A (Windows 11) and Mode B (QEMU / Kali Linux via RFB wheel bits 8/16 & L/R clicks)\n" +
-                "• Drag top ⠿ grip anywhere to snap magnetically to Left or Right edge; double-tap ⠿ to tuck into a tiny bezel tab (↕); auto-dims when idle\n" +
-                "• Toggle ON/OFF anytime in ≡ → More Tools → Scroll Rail; also enabled Keyboard tile inside Mode B quick menu\n" +
-                "• Includes all v6.4.7 fixes: OVMF/AAVMF pflash boot, virtio-net-pci, 1-tap Kali disk setup, Mode B keysyms & crash logger",
+                "• Upgraded Tactile Scroll & Mini Cursor-Pad Capsule (ScrollCapsuleView): 1-tap toggle pill (⇅ RAIL | ⊹ PAD) right inside the frosted glassmorphic edge capsule\n" +
+                "• Left ↔ Right Horizontal Scroll: drag the 2D roller track sideways (animated vertical ticks + inertial momentum) or tap/hold the dedicated ◄ / ► nudge buttons — real WM_MOUSEHWHEEL in Mode A & RFB wheel bits 32/64 in Mode B\n" +
+                "• Mini Precision Cursor Pad (116 × 244 dp): dotted relative trackpad with live cyan crosshair puck, smooth sub-pixel cursor movement, tap = Left Click, double-tap = Double Click, long-press = Right Click, plus micro ◄ | ▲ | ▼ | ► scroll strip & big L | R buttons\n" +
+                "• Remembers your Rail/Pad mode, Left/Right edge snap, vertical position, and collapsed tab state across sessions\n" +
+                "• Toggle ON/OFF anytime in ≡ → More Tools → Scroll & Pad",
                 12, UiKit.MUTED, false));
         body.addView(notes);
     }

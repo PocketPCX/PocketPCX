@@ -45,6 +45,7 @@ public final class DesktopDisplayPrefs {
     public boolean scrollRailRight = true;
     public float scrollRailYFraction = 0.24f;
     public boolean scrollRailCollapsed = false;
+    public boolean scrollRailPadMode = false;
 
     public static boolean isLowEndDevice(Context ctx) {
         android.app.ActivityManager am = (android.app.ActivityManager) ctx.getSystemService(Context.ACTIVITY_SERVICE);
@@ -96,6 +97,7 @@ public final class DesktopDisplayPrefs {
         p.scrollRailRight = sp.getBoolean("scrollRailRight", true);
         p.scrollRailYFraction = Math.max(0.06f, Math.min(0.82f, sp.getFloat("scrollRailYFraction", 0.24f)));
         p.scrollRailCollapsed = sp.getBoolean("scrollRailCollapsed", false);
+        p.scrollRailPadMode = sp.getBoolean("scrollRailPadMode", false);
         return p;
     }
 
@@ -130,6 +132,7 @@ public final class DesktopDisplayPrefs {
                 .putBoolean("scrollRailRight", scrollRailRight)
                 .putFloat("scrollRailYFraction", Math.max(0.06f, Math.min(0.82f, scrollRailYFraction)))
                 .putBoolean("scrollRailCollapsed", scrollRailCollapsed)
+                .putBoolean("scrollRailPadMode", scrollRailPadMode)
                 .apply();
     }
 

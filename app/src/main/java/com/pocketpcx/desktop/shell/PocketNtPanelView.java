@@ -227,7 +227,7 @@ public final class PocketNtPanelView extends View {
     /** Host cursor update: suppressed right after local touch/trackpad motion to prevent jump-back. */
     public void setCursor(int x, int y, int buttons) {
         activeButtons = buttons;
-        if (touchpadMode && (SystemClock.uptimeMillis() - lastLocalCursorMs < 350L)) {
+        if ((touchpadMode || showLocalCursor) && (SystemClock.uptimeMillis() - lastLocalCursorMs < 350L)) {
             return;
         }
         if (!touchpadMode && (dragging || longPressed)) {
@@ -323,6 +323,23 @@ public final class PocketNtPanelView extends View {
         if (link == null || delta == 0) return;
         link.pointer(Math.round(cursorXf), Math.round(cursorYf), 0);
         link.wheel(delta);
+    }
+
+    /** Sends a real Windows horizontal wheel notch (+120 right, -120 left) at the current cursor. */
+    public void sendHorizontalScroll(int delta) {
+        if (link == null || delta == 0) return;
+        link.pointer(Math.round(cursorXf), Math.round(cursorYf), 0);
+        link.wheelSideways(delta);
+    }
+
+    /** Moves the Mode A Windows cursor smoothly by a relative view-pixel delta from the mini cursor pad. */
+    public void moveCursorBy(float dxPx, float dyPx) {
+        if (link == null || (dxPx == 0f && dyPx == 0f)) return;
+        float guestPerPx = (frameW / Math.max(1f, getWidth())) * 1.35f * pointerSpeed;
+        setLocalCursor(cursorXf + dxPx * guestPerPx, cursorYf + dyPx * guestPerPx);
+        showLocalCursor = true;
+        link.pointer(Math.round(cursorXf), Math.round(cursorYf), 0);
+        postInvalidateOnAnimation();
     }
 
     /** Sends a real Windows Left click at the current cursor position with optional click ripple. */
