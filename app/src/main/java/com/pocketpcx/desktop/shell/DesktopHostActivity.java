@@ -2234,25 +2234,20 @@ public class DesktopHostActivity extends Activity {
         new Thread(() -> {
             while (!stopping) {
                 try {
-                    Thread.sleep(30_000L);
+                    Thread.sleep(45_000L);
                     if (stopping || !displayPrefs.thermalGuard) continue;
                     org.json.JSONObject m = new org.json.JSONObject(
                             com.pocketpcx.desktop.engine.NativeCore.readMetrics(SandboxPaths.root(this).getAbsolutePath()));
                     double temp = m.optDouble("thermalCelsius", -1);
-                    if (temp >= 43.0 && !thermalWarned) {
+                    // Warn-only at 70C (SoC/CPU thermal zones normally run 43-55C).
+                    // Never auto-resize the live desktop mid-session — resizing causes zoom & crashes.
+                    if (temp >= 70.0 && !thermalWarned) {
                         thermalWarned = true;
                         final double tVal = temp;
-                        runOnUiThread(() -> {
-                            Toast.makeText(this,
-                                    String.format(Locale.US, "Thermal Guard: %.1f°C detected — throttling scale to 50%% to cool phone", tVal),
-                                    Toast.LENGTH_LONG).show();
-                            if (!modeB && displayPrefs.scalePct > 50 && ntLink != null && ntLink.isConnected()) {
-                                displayPrefs.scalePct = 50;
-                                recomputeGuestSize();
-                                ntLink.setSize(guestW, guestH, guestDpi);
-                            }
-                        });
-                    } else if (temp > 0 && temp < 39.0) {
+                        runOnUiThread(() -> Toast.makeText(this,
+                                String.format(Locale.US, "Thermal Alert: %.1f°C — consider lowering resolution in Display Settings", tVal),
+                                Toast.LENGTH_LONG).show());
+                    } else if (temp > 0 && temp < 60.0) {
                         thermalWarned = false;
                     }
                 } catch (InterruptedException e) {

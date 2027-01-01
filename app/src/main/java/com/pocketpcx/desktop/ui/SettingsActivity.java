@@ -192,7 +192,7 @@ public class SettingsActivity extends Activity {
         vkCard.addView(manageVkBtn);
 
         android.widget.CheckBox tgCheck = new android.widget.CheckBox(this);
-        tgCheck.setText("Thermal Guard (warn & throttle at 43°C)");
+        tgCheck.setText("Thermal Alert (warn only at 70°C — never resizes desktop)");
         tgCheck.setTextColor(UiKit.TEXT);
         tgCheck.setChecked(dPrefs.thermalGuard);
         tgCheck.setOnCheckedChangeListener((btn, checked) -> {
@@ -227,7 +227,7 @@ public class SettingsActivity extends Activity {
                 "• EXE Consent Gate: Always On\n" +
                 "• Hidden Telemetry: Disabled\n" +
                 "• Mode A Note: Windows internal ACLs/containers are not enforced\n" +
-                "• Current Version: PocketPCX v6.1.4 (Build 17)",
+                "• Current Version: PocketPCX v6.1.5 (Build 18)",
                 11, UiKit.MUTED, false));
         Button updBtn = UiKit.secondaryButton(this, "Open Update Manager");
         updBtn.setOnClickListener(v -> startActivity(new android.content.Intent(this, UpdateManagerActivity.class)));
@@ -252,7 +252,7 @@ public class SettingsActivity extends Activity {
         LinearLayout aboutCard = UiKit.card(this);
         aboutCard.addView(UiKit.text(this, "About & Open Source Credits", 13, UiKit.TEXT, true));
         aboutCard.addView(UiKit.text(this,
-                "PocketPCX v6.1.4 (Build 17) • com.pocketpcx.desktop\n" +
+                "PocketPCX v6.1.5 (Build 18) • com.pocketpcx.desktop\n" +
                 "Based on PocketNT, https://github.com/everettjf/PocketNT\n" +
                 "Licensed under GNU GPL v3.0 + Section 7 Additional Terms.",
                 11, UiKit.MUTED, false));

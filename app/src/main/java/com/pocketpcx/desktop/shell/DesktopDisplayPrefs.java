@@ -30,7 +30,7 @@ public final class DesktopDisplayPrefs {
     public boolean startInTouchpad = false;
     public int edgeMarginPx = -1;            // -1 = Auto (detect phone rounded corners), else 0..140 px
     public int floatingIconDp = 40;          // Floating control button size (⌨ 🖱 ≡): 32..68 dp
-    public boolean thermalGuard = true;      // Warn & optionally throttle when CPU/battery >= 43 C
+    public boolean thermalGuard = false;     // Opt-in thermal warning only (never resizes desktop)
     public int gameControlsMode = 0;         // 0=Off, 1=WASD, 2=Arrows, 3=Hotkeys
     // Cursor / Arrow customization
     public int cursorStyle = 0;              // 0=White, 1=Black, 2=Cyan, 3=Gold, 4=Red, 5=Purple, 6=Crosshair, 7=Ring
@@ -78,7 +78,7 @@ public final class DesktopDisplayPrefs {
         p.startInTouchpad = sp.getBoolean("startInTouchpad", false);
         p.edgeMarginPx = sp.getInt("edgeMarginPx", -1);
         p.floatingIconDp = Math.max(32, Math.min(68, sp.getInt("floatingIconDp", 40)));
-        p.thermalGuard = sp.getBoolean("thermalGuard", true);
+        p.thermalGuard = sp.getBoolean("thermalGuard", false);
         p.gameControlsMode = Math.max(0, Math.min(3, sp.getInt("gameControlsMode", 0)));
         p.cursorStyle = Math.max(0, Math.min(7, sp.getInt("cursorStyle", 0)));
         p.cursorScalePct = Math.max(75, Math.min(220, sp.getInt("cursorScalePct", 100)));

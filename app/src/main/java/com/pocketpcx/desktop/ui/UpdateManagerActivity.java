@@ -16,7 +16,7 @@ import com.pocketpcx.desktop.updates.GitHubUpdateChecker;
 
 /** Update Manager with real configurable GitHub Releases checker + official Telegram channel link. */
 public class UpdateManagerActivity extends Activity {
-    private static final String CURRENT_VERSION = "6.1.4";
+    private static final String CURRENT_VERSION = "6.1.5";
     private TextView checkStatus;
 
     @Override
@@ -28,7 +28,7 @@ public class UpdateManagerActivity extends Activity {
                 Color.parseColor("#112645"), Color.parseColor("#0A1322"), Color.parseColor("#2A4978"));
         hero.addView(UiKit.badge(this, "CURRENT • v" + CURRENT_VERSION, UiKit.OK));
         hero.addView(UiKit.spacer(this, 8));
-        hero.addView(UiKit.text(this, "PocketPCX v" + CURRENT_VERSION + " (Build 17)", 20, Color.WHITE, true));
+        hero.addView(UiKit.text(this, "PocketPCX v" + CURRENT_VERSION + " (Build 18)", 20, Color.WHITE, true));
         TextView status = UiKit.text(this, "Verified official updates only. Virtual disks & Windows files are never replaced.", 12, Color.parseColor("#C2D1E8"), false);
         hero.addView(status);
 
@@ -91,12 +91,11 @@ public class UpdateManagerActivity extends Activity {
         body.addView(ghCard);
 
         LinearLayout notes = UiKit.card(this);
-        notes.addView(UiKit.text(this, "What's New in v6.1.4", 14, UiKit.TEXT, true));
+        notes.addView(UiKit.text(this, "What's New in v6.1.5", 14, UiKit.TEXT, true));
         notes.addView(UiKit.text(this,
-                "• Fixed QEMU 'could not read keymap file: en-us' (bundled keymaps/en-us in assets/firmware/)\n" +
-                "• Added virtual disk validation guard (ignores/blocks non-disk files like .zip)\n" +
-                "• Only .qcow2, .raw, .img, .vhd, and .vhdx files can be attached as Mode B virtual disks\n" +
-                "• Includes all v6.1.3 fixes: 15 BIOS/UEFI/option ROMs, QMP/VNC retry, DesktopSize resize, live logs & default GitHub updater",
+                "• Fixed sudden screen zoom/resize & mid-session crashes caused by Thermal Guard throttling at 43°C\n" +
+                "• Thermal Alert is now opt-in (off by default), warn-only at 70°C, and NEVER resizes your live Windows desktop\n" +
+                "• Includes all v6.1.4 Mode B fixes: bundled keymaps/en-us, disk extension guard, 15 BIOS/UEFI/option ROMs, QMP/VNC retry, DesktopSize & live logs",
                 12, UiKit.MUTED, false));
         body.addView(notes);
     }
