@@ -74,7 +74,7 @@ public class DiagnosticsActivity extends Activity {
         new Thread(() -> {
             StringBuilder sb = new StringBuilder();
             String ts = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date());
-            sb.append("PocketPCX v6.4.0 Diagnostic Report (sanitized)\n");
+            sb.append("PocketPCX v6.4.1 Diagnostic Report (sanitized)\n");
             sb.append("Generated: ").append(ts).append("\n\n");
             sb.append("[DEVICE]\n");
             sb.append("Android: ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT).append(")\n");

@@ -30,13 +30,15 @@ public final class GitHubUpdateChecker {
     private static final String KEY_SKIPPED_TAG = "skipped_version_tag";
     private static final String KEY_AUTO_CHECK = "auto_check_enabled";
     private static final String KEY_LAST_CHECK_MS = "last_auto_check_ms";
-    private static final long AUTO_CHECK_COOLDOWN_MS = 10 * 60 * 1000L; // 10 min cooldown across restarts
+    private static final long AUTO_CHECK_COOLDOWN_MS = 2 * 60 * 1000L; // 2 min cooldown across checks
     private static final int MAX_REDIRECTS = 6;
     private static final Pattern REPO_PAT = Pattern.compile("^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$");
+    private static final Pattern BODY_APK_PAT = Pattern.compile(
+            "https://(?:github\\.com|raw\\.githubusercontent\\.com)/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+/[^\\s)\"\\]<>]+\\.apk");
 
     public static final String DEFAULT_REPO = "PocketPCX/PocketPCX";
     public static final String DEFAULT_RELEASES_URL = "https://github.com/PocketPCX/PocketPCX/releases/latest";
-    public static final String FALLBACK_VERSION = "6.4.0";
+    public static final String FALLBACK_VERSION = "6.4.1";
 
     private static volatile boolean dismissedThisSession = false;
     private static volatile boolean checkInFlight = false;
@@ -307,6 +309,24 @@ public final class GitHubUpdateChecker {
                     bestUrl = dl;
                     bestName = aname.isEmpty() ? ("PocketPCX-" + formatVersionDisplay(tag) + ".apk") : aname;
                     bestSize = a.optLong("size", 0L);
+                }
+            }
+        }
+        // Fallback: detect direct HTTPS APK URL linked in release notes (e.g., releases branch on GitHub)
+        if (bestUrl.isEmpty() && !body.isEmpty()) {
+            java.util.regex.Matcher m = BODY_APK_PAT.matcher(body);
+            while (m.find()) {
+                String candidate = m.group();
+                String lower = candidate.toLowerCase(Locale.US);
+                int score = 1;
+                if (lower.contains("arm64")) score += 4;
+                if (lower.contains("release")) score += 3;
+                if (lower.contains("debug")) score -= 2;
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestUrl = candidate;
+                    int slash = candidate.lastIndexOf('/');
+                    bestName = slash >= 0 ? candidate.substring(slash + 1) : ("PocketPCX-" + formatVersionDisplay(tag) + ".apk");
                 }
             }
         }

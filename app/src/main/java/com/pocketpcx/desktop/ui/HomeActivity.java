@@ -93,6 +93,10 @@ public class HomeActivity extends Activity {
         render();
         DownloadForegroundService.setUiListener(s -> runOnUiThread(() -> updateDlBanner(s)));
         UpdateDialog.resumePendingInstallIfPermitted(this);
+        if (body != null) {
+            body.postDelayed(() -> UpdateDialog.checkAndShowIfAvailable(
+                    this, GitHubUpdateChecker.getInstalledVersion(this), false), 900);
+        }
     }
 
     @Override
@@ -102,7 +106,7 @@ public class HomeActivity extends Activity {
     }
 
     private void render() {
-        body = UiKit.pageRoot(this, "PocketPCX", "v6.4.0  •  ARM64 PC Platform");
+        body = UiKit.pageRoot(this, "PocketPCX", "v6.4.1  •  ARM64 PC Platform");
 
         boolean hasRootfs = new File(SandboxPaths.rootfsDir(this), "Windows/System32/ntdll.dll").exists();
         boolean hasQemu = SandboxPaths.hasQemuBinary(this, "x86_64") || SandboxPaths.hasQemuBinary(this, "aarch64");
@@ -178,12 +182,15 @@ public class HomeActivity extends Activity {
         addRow("Tools & Advanced", "ISO, Disk, Engine, Apps", "⚙", "#232C3F", () -> open(ToolsActivity.class),
                "Settings", "Theme, Arrow & Backup", "☰", "#1D2638", () -> open(SettingsActivity.class));
 
-        addFooterActionRow("Help & Legal Credits", "FAQ, GPL-3.0 Licenses & GitHub", () -> open(HelpLicensesActivity.class));
+        addFooterActionRow("System Update", "Check & install latest APK", "↓", "#0F3D2E",
+                () -> UpdateDialog.checkAndShowIfAvailable(this, GitHubUpdateChecker.getInstalledVersion(this), true));
+        addFooterActionRow("Help & Legal Credits", "FAQ, GPL-3.0 Licenses & GitHub", "ⓘ", "#163829",
+                () -> open(HelpLicensesActivity.class));
         addFooterUrlRow("Official Telegram", "@PocketPCX • Updates", "https://t.me/PocketPCX");
         updateDlBanner(DownloadForegroundService.getSnapshot());
     }
 
-    private void addFooterActionRow(String title, String sub, Runnable onClick) {
+    private void addFooterActionRow(String title, String sub, String icon, String colorHex, Runnable onClick) {
         LinearLayout c = UiKit.row(this);
         c.setBackground(UiKit.roundRect(UiKit.SURFACE, UiKit.BORDER, 16, this));
         c.setPadding(UiKit.dp(this, 14), UiKit.dp(this, 12), UiKit.dp(this, 14), UiKit.dp(this, 12));
@@ -191,7 +198,7 @@ public class HomeActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         clp.bottomMargin = UiKit.dp(this, 8);
         c.setLayoutParams(clp);
-        c.addView(UiKit.iconTile(this, "ⓘ", Color.parseColor("#163829")));
+        c.addView(UiKit.iconTile(this, icon, Color.parseColor(colorHex)));
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams collp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);

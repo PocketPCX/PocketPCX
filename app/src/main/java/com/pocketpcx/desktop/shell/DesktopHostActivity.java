@@ -2309,6 +2309,10 @@ public class DesktopHostActivity extends Activity {
     protected void onResume() {
         super.onResume();
         com.pocketpcx.desktop.updates.UpdateDialog.resumePendingInstallIfPermitted(this);
+        if (root != null) {
+            root.postDelayed(() -> com.pocketpcx.desktop.updates.UpdateDialog.checkAndShowIfAvailable(
+                    this, com.pocketpcx.desktop.updates.GitHubUpdateChecker.getInstalledVersion(this), false), 1200);
+        }
     }
 
     @Override
