@@ -35,7 +35,7 @@ public class UpdateManagerActivity extends Activity {
                 Color.parseColor("#112645"), Color.parseColor("#0A1322"), Color.parseColor("#2A4978"));
         hero.addView(UiKit.badge(this, "CURRENT • v" + currentVersion, UiKit.OK));
         hero.addView(UiKit.spacer(this, 8));
-        hero.addView(UiKit.text(this, "PocketPCX v" + currentVersion + " (Build 25)", 20, Color.WHITE, true));
+        hero.addView(UiKit.text(this, "PocketPCX v" + currentVersion + " (Build 26)", 20, Color.WHITE, true));
         TextView status = UiKit.text(this,
                 "In-app update prompts with multi-version changelogs and direct HTTPS APK installation. Your Windows files stay untouched.",
                 12, Color.parseColor("#C2D1E8"), false);
@@ -126,12 +126,12 @@ public class UpdateManagerActivity extends Activity {
         body.addView(ghCard);
 
         LinearLayout notes = UiKit.card(this);
-        notes.addView(UiKit.text(this, "What's New in v6.4.2", 14, UiKit.TEXT, true));
+        notes.addView(UiKit.text(this, "What's New in v6.4.3", 14, UiKit.TEXT, true));
         notes.addView(UiKit.text(this,
-                "• REAL 1-Tap Taskbar Center / Left Toggle: ≡ → More Tools → Taskbar (and Display Settings) now writes Windows' TaskbarAl registry key directly via reg.exe and cleanly reloads the taskbar shell so icons move to the center immediately\n" +
-                "• Fixed Live Taskbar Menu position: now right-clicks empty center taskbar space (far away from bottom-right floating buttons)\n" +
-                "• Added complete OmniShizuku / Shizuku Setup Guide & FAQ right inside Root & Shizuku Tools\n" +
-                "• Includes all v6.4.1 features: in-PC update re-check, Home System Update button, and direct in-app APK downloads",
+                "• New Storage Cleaner (Tools & Advanced → Storage Cleaner, and Settings): breaks down exact space used (Windows C:, ISO/ESD images, cache, old update APKs, incomplete .part downloads, logs & backups)\n" +
+                "• Safe 1-Tap Clean Junk + optional ISO/ESD cleanup after Windows is already installed (reclaims ~6 GB safely without touching Windows C: or your files!)\n" +
+                "• Auto-prunes older cached update APKs before downloading a new release\n" +
+                "• Includes all v6.4.2 features: 1-tap Taskbar Center / Left toggle, OmniShizuku/Shizuku FAQ, in-PC update re-check, and direct APK downloads",
                 12, UiKit.MUTED, false));
         body.addView(notes);
     }

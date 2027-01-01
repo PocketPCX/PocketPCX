@@ -396,7 +396,14 @@ public final class UpdateDialog {
         final String fname = (info.apkName != null && info.apkName.endsWith(".apk"))
                 ? info.apkName.replaceAll("[^A-Za-z0-9._-]", "_")
                 : ("PocketPCX-" + ver + ".apk");
-        final File dst = new File(UpdateApkProvider.updatesDir(activity), fname);
+        final File updatesDir = UpdateApkProvider.updatesDir(activity);
+        File[] oldApks = updatesDir.listFiles();
+        if (oldApks != null) {
+            for (File old : oldApks) {
+                if (old.isFile() && !old.getName().equals(fname)) old.delete();
+            }
+        }
+        final File dst = new File(updatesDir, fname);
         final AtomicBoolean cancelled = new AtomicBoolean(false);
 
         final Dialog dlDialog = new Dialog(activity);

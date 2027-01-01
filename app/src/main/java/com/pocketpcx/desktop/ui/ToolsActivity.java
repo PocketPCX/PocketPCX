@@ -11,6 +11,7 @@ import com.pocketpcx.desktop.engine.EngineManagerActivity;
 import com.pocketpcx.desktop.programs.AppLibraryActivity;
 import com.pocketpcx.desktop.storage.DiskManagerActivity;
 import com.pocketpcx.desktop.storage.IsoManagerActivity;
+import com.pocketpcx.desktop.storage.StorageCleanerActivity;
 
 /** Grouped power-user tools hub keeping the main Home dashboard calm and minimal. */
 public class ToolsActivity extends Activity {
@@ -35,7 +36,7 @@ public class ToolsActivity extends Activity {
 
         body.addView(UiKit.sectionHeader(this, "Power & Host Control"));
         addRow("Root & Shizuku", "OmniShizuku & ADB Fix", "◈", "#2C2454", () -> open(ShizukuPowerActivity.class),
-               "Settings", "Theme, Cursor & Backup", "☰", "#1D2638", () -> open(SettingsActivity.class));
+               "Storage Cleaner", "Free Space Safely", "⌧", "#163829", () -> open(StorageCleanerActivity.class));
     }
 
     private void open(Class<?> cls) {

@@ -38,7 +38,7 @@ public final class GitHubUpdateChecker {
 
     public static final String DEFAULT_REPO = "PocketPCX/PocketPCX";
     public static final String DEFAULT_RELEASES_URL = "https://github.com/PocketPCX/PocketPCX/releases/latest";
-    public static final String FALLBACK_VERSION = "6.4.2";
+    public static final String FALLBACK_VERSION = "6.4.3";
 
     private static volatile boolean dismissedThisSession = false;
     private static volatile boolean checkInFlight = false;
