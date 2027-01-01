@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.pocketpcx.desktop"
-    android:versionCode="19"
-    android:versionName="6.2.0">
+    android:versionCode="20"
+    android:versionName="6.3.0">
 
     <!-- Android 10 (API 29) required for W^X nativeLibraryDir execution & modern Vulkan/AAudio -->
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35" />
@@ -16,6 +16,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
@@ -111,5 +112,11 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Downloads user-requested large OS images in background" />
         </service>
+
+        <provider
+            android:name=".updates.UpdateApkProvider"
+            android:authorities="com.pocketpcx.desktop.updateprovider"
+            android:exported="false"
+            android:grantUriPermissions="true" />
     </application>
 </manifest>

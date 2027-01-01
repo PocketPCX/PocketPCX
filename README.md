@@ -1,6 +1,6 @@
 # PocketPCX (`com.pocketpcx.desktop`)
 
-**Version**: `6.2.0` (`versionCode=19`) | **ABI**: `arm64-v8a` | **License**: **GNU GPL v3.0-or-later** + Section 7 Additional Terms
+**Version**: `6.3.0` (`versionCode=20`) | **ABI**: `arm64-v8a` | **License**: **GNU GPL v3.0-or-later** + Section 7 Additional Terms
 
 > **Open Source Attribution**: **Based on PocketNT, https://github.com/everettjf/PocketNT**
 > Copyright (c) everettjf and contributors. Licensed under GNU GPL v3.0 + Section 7 Additional Terms (`third_party/POCKETNT_ADDITIONAL_TERMS.md`).
@@ -13,17 +13,19 @@ A real, dual-engine PC environment inside an Android ARM64 APK (Android 8.0+ / A
 - **Native Core (`libpocketpcx_core.so`, C++20 JNI)**: Real PE32/PE32+/ARM64/x64/x86/DOS analyzer with DLL import parsing, ISO9660/El Torito/UDF/WIM/ESD inspector, RAW/VHD/QCOW2 v3 virtual disk creator & inspector, FIPS 180-4 SHA-256 hasher, dynamic Vulkan hardware probe, and live `/proc` + thermal telemetry.
 
 ## Download APK & Releases
-- **Latest APK (`v6.2.0` ARM64):** https://github.com/PocketPCX/PocketPCX/releases/latest
+- **Latest APK (`v6.3.0` ARM64):** https://github.com/PocketPCX/PocketPCX/releases/latest
 - **Official Telegram Channel:** https://t.me/PocketPCX
 
 ## Summary of Modifications in PocketPCX (GPL-3.0 Section 5(a) Notice)
 Modifications added on top of upstream PocketNT (`commit f63ca8e`, Dec 31, 2026):
 1. Independent branding, icon, splash screen, and package ID (`com.pocketpcx.desktop`).
-2. Mode B QEMU 9.2.0 ARM64 integration, built-in `nativeLibraryDir` bundling (fixes Android 10–16 W^X `error=13`), auto-extracted BIOS/UEFI firmware, and `QemuLauncher` / `VncClient` / `QmpClient` bridge.
-3. Unified `≡` menu (`s menu` socket bridge linking Windows taskbar `≡` and floating `≡`), redesigned boxed 3×3 `QuickControlDialog` with crisp Canvas vector icons, active glow badges, `More Tools` page, and adaptive **System / Dark / Light (White)** theme switch.
-4. `Arrow & Flashlight Studio` (`CursorRenderer` / `CursorStudioDialog`): 8 pointer styles (White, Black, Cyan, Gold, Red, Purple, Cross, Ring), size slider (`75%–220%`), radial flashlight spotlight halo (`5` colors, beam size & brightness), and tap click ripple.
-5. `v6.0` additions: On-Screen Game Controls Overlay (`WASD`/`Arrows`/`Hotkeys`), Custom Vulkan Driver Manager (ELF/Zip-Slip verified; honest daemon loader status), Quick Backup & Restore, Android Share Sheet (`Share to PocketPCX`), Clipboard History, Thermal Guard (`43°C`), expanded official ARM64 Windows apps (`+ VS Code`, `+ Python 3.13.1`, `+ SumatraPDF 3.5.2`), and configurable GitHub Releases Update Checker.
-6. Multi-threaded resumable HTTP Range downloader (`ResumableDownloader.java`), `Connect to TV` Wi-Fi thin-client server (`TvStreamServer.java`) + live audio tap socket in `engine/pocketnt/driver/sound/main.cpp`, C++20 native core (`native/`), File Explorer / ISO Manager / Disk Manager, Diagnostics, and ZIP / ELF / permission security hardening.
+2. **In-App Auto-Update Dialog (`v6.3.0`)**: sleek dark rounded modal popping over the desktop/home when a newer GitHub Release is published, with formatted multi-version scrollable changelog, `Skip this version` / `Later` / `Update` actions, HTTPS APK download with progress bar & ZIP/APK magic verification, and safe `UpdateApkProvider` Android PackageInstaller handoff.
+3. **Minimal Home Dashboard & Tools Hub (`v6.2.0`)**: Hero card + clean 2×2 grid (`Virtual PC`, `File Manager`, `Tools & Advanced`, `Settings`), with all 8 power-user modules cleanly organized inside `ToolsActivity`.
+4. Mode B QEMU 9.2.0 ARM64 integration, built-in `nativeLibraryDir` bundling (fixes Android 10–16 W^X `error=13`), auto-extracted BIOS/UEFI firmware + `keymaps/en-us`, `QemuLauncher` / `VncClient` / `QmpClient` retry loops, and `isValidDiskFile()` guard.
+5. Unified `≡` menu (`s menu` socket bridge linking Windows taskbar `≡` and floating `≡`), redesigned boxed 3×3 `QuickControlDialog` with crisp Canvas vector icons, active glow badges, `More Tools` page, and adaptive **System / Dark / Light (White)** theme switch.
+6. `Arrow & Flashlight Studio` (`CursorRenderer` / `CursorStudioDialog`): 8 pointer styles, size slider (`75%–220%`), radial flashlight spotlight halo, and tap click ripple.
+7. `v6.0` additions: On-Screen Game Controls Overlay, Custom Vulkan Driver Manager, Quick Backup & Restore, Android Share Sheet, Clipboard History, opt-in Thermal Alert (`70°C`, no auto-resize), expanded official ARM64 Windows apps, and configurable GitHub Releases Update Checker.
+8. Multi-threaded resumable HTTP Range downloader (`ResumableDownloader.java`), `Connect to TV` Wi-Fi thin-client server (`TvStreamServer.java`) + live audio tap socket in `engine/pocketnt/driver/sound/main.cpp`, C++20 native core (`native/`), File Explorer / ISO Manager / Disk Manager, Diagnostics, and ZIP / ELF / permission security hardening.
 
 > Zero fake Windows desktops. Zero copyrighted Microsoft binaries. Zero piracy or activation bypasses.
 

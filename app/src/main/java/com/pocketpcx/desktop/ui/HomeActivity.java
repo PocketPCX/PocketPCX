@@ -27,11 +27,13 @@ import com.pocketpcx.desktop.shell.DesktopHostActivity;
 import com.pocketpcx.desktop.storage.DiskManagerActivity;
 import com.pocketpcx.desktop.storage.FileExplorerActivity;
 import com.pocketpcx.desktop.storage.IsoManagerActivity;
+import com.pocketpcx.desktop.updates.GitHubUpdateChecker;
+import com.pocketpcx.desktop.updates.UpdateDialog;
 import org.json.JSONObject;
 import java.io.File;
 import java.util.List;
 
-/** PocketPCX v6.2.0 Main Dashboard — Dual-engine ARM64 PC platform hub. */
+/** PocketPCX v6.3.0 Main Dashboard — Dual-engine ARM64 PC platform hub. */
 public class HomeActivity extends Activity {
     private LinearLayout body;
     private LinearLayout bgDlBanner;
@@ -42,6 +44,8 @@ public class HomeActivity extends Activity {
         super.onCreate(savedInstanceState);
         render();
         handleIncomingShare(getIntent());
+        body.postDelayed(() -> UpdateDialog.checkAndShowIfAvailable(
+                this, GitHubUpdateChecker.getInstalledVersion(this), false), 1500);
     }
 
     @Override
@@ -88,6 +92,7 @@ public class HomeActivity extends Activity {
         super.onResume();
         render();
         DownloadForegroundService.setUiListener(s -> runOnUiThread(() -> updateDlBanner(s)));
+        UpdateDialog.resumePendingInstallIfPermitted(this);
     }
 
     @Override
@@ -97,7 +102,7 @@ public class HomeActivity extends Activity {
     }
 
     private void render() {
-        body = UiKit.pageRoot(this, "PocketPCX", "v6.2.0  •  ARM64 PC Platform");
+        body = UiKit.pageRoot(this, "PocketPCX", "v6.3.0  •  ARM64 PC Platform");
 
         boolean hasRootfs = new File(SandboxPaths.rootfsDir(this), "Windows/System32/ntdll.dll").exists();
         boolean hasQemu = SandboxPaths.hasQemuBinary(this, "x86_64") || SandboxPaths.hasQemuBinary(this, "aarch64");

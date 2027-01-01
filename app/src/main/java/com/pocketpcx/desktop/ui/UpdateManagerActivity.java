@@ -6,30 +6,39 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.InputType;
+import android.view.Gravity;
+import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 import com.pocketpcx.desktop.core.UiKit;
 import com.pocketpcx.desktop.updates.GitHubUpdateChecker;
+import com.pocketpcx.desktop.updates.UpdateDialog;
 
-/** Update Manager with real configurable GitHub Releases checker + official Telegram channel link. */
+/** Update Manager with automatic GitHub Releases popup, direct APK installer, and Telegram link. */
 public class UpdateManagerActivity extends Activity {
-    private static final String CURRENT_VERSION = "6.2.0";
     private TextView checkStatus;
+    private TextView skippedInfo;
+    private Button clearSkipBtn;
+    private String currentVersion;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        LinearLayout body = UiKit.pageRoot(this, "Update Manager", "PocketPCX v" + CURRENT_VERSION);
+        currentVersion = GitHubUpdateChecker.getInstalledVersion(this);
+        LinearLayout body = UiKit.pageRoot(this, "Update Manager", "PocketPCX v" + currentVersion);
 
         LinearLayout hero = UiKit.heroCard(this,
                 Color.parseColor("#112645"), Color.parseColor("#0A1322"), Color.parseColor("#2A4978"));
-        hero.addView(UiKit.badge(this, "CURRENT • v" + CURRENT_VERSION, UiKit.OK));
+        hero.addView(UiKit.badge(this, "CURRENT • v" + currentVersion, UiKit.OK));
         hero.addView(UiKit.spacer(this, 8));
-        hero.addView(UiKit.text(this, "PocketPCX v" + CURRENT_VERSION + " (Build 19)", 20, Color.WHITE, true));
-        TextView status = UiKit.text(this, "Verified official updates only. Virtual disks & Windows files are never replaced.", 12, Color.parseColor("#C2D1E8"), false);
+        hero.addView(UiKit.text(this, "PocketPCX v" + currentVersion + " (Build 20)", 20, Color.WHITE, true));
+        TextView status = UiKit.text(this,
+                "In-app update prompts with multi-version changelogs and direct HTTPS APK installation. Your Windows files stay untouched.",
+                12, Color.parseColor("#C2D1E8"), false);
         hero.addView(status);
 
         Button tgBtn = UiKit.primaryButton(this, "Check Official Channel (@PocketPCX)");
@@ -37,14 +46,42 @@ public class UpdateManagerActivity extends Activity {
         hero.addView(tgBtn);
         body.addView(hero);
 
+        // Automatic Update Check Controls
+        LinearLayout autoCard = UiKit.card(this);
+        autoCard.addView(UiKit.text(this, "Automatic Update Popup", 14, UiKit.ACCENT, true));
+        LinearLayout swRow = UiKit.row(this);
+        swRow.setGravity(Gravity.CENTER_VERTICAL);
+        swRow.setPadding(0, UiKit.dp(this, 6), 0, UiKit.dp(this, 4));
+        TextView swLabel = UiKit.text(this, "Notify automatically when a new release is out", 12, UiKit.TEXT, false);
+        LinearLayout.LayoutParams lblLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        swRow.addView(swLabel, lblLp);
+        Switch autoSw = new Switch(this);
+        autoSw.setChecked(GitHubUpdateChecker.isAutoCheckEnabled(this));
+        autoSw.setOnCheckedChangeListener((btn, checked) -> GitHubUpdateChecker.setAutoCheckEnabled(this, checked));
+        swRow.addView(autoSw);
+        autoCard.addView(swRow);
+
+        skippedInfo = UiKit.mono(this, "", 10, UiKit.MUTED);
+        autoCard.addView(skippedInfo);
+
+        clearSkipBtn = UiKit.secondaryButton(this, "Reset Skipped Version");
+        clearSkipBtn.setOnClickListener(v -> {
+            GitHubUpdateChecker.clearSkippedVersion(this);
+            refreshSkippedUi();
+            Toast.makeText(this, "Skipped version cleared.", Toast.LENGTH_SHORT).show();
+        });
+        autoCard.addView(clearSkipBtn);
+        refreshSkippedUi();
+        body.addView(autoCard);
+
         // Configurable GitHub Releases Checker
         LinearLayout ghCard = UiKit.card(this);
         ghCard.addView(UiKit.text(this, "GitHub Releases Update Checker", 14, UiKit.ACCENT, true));
         ghCard.addView(UiKit.text(this,
-                "Optional: enter your public GitHub repo (owner/repo) to check for newer APK releases automatically.",
+                "Checks public GitHub Releases (default: PocketPCX/PocketPCX). When a newer APK is found, the update popup opens directly with release notes and Download/Install.",
                 11, UiKit.MUTED, false));
         final EditText repoInput = new EditText(this);
-        repoInput.setHint("e.g. username/PocketPCX");
+        repoInput.setHint("e.g. PocketPCX/PocketPCX");
         repoInput.setTextColor(UiKit.TEXT);
         repoInput.setHintTextColor(UiKit.MUTED);
         repoInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
@@ -57,7 +94,7 @@ public class UpdateManagerActivity extends Activity {
         checkStatus.setPadding(0, UiKit.dp(this, 6), 0, UiKit.dp(this, 6));
         ghCard.addView(checkStatus);
 
-        Button checkBtn = UiKit.secondaryButton(this, "Save Repo & Check Latest Release");
+        Button checkBtn = UiKit.secondaryButton(this, "Check Latest Release Now");
         checkBtn.setOnClickListener(v -> {
             String repo = repoInput.getText().toString().trim();
             if (!GitHubUpdateChecker.setRepo(this, repo)) {
@@ -70,7 +107,7 @@ public class UpdateManagerActivity extends Activity {
             }
             checkStatus.setText("Checking api.github.com/repos/" + repo + " ...");
             new Thread(() -> {
-                GitHubUpdateChecker.ReleaseInfo info = GitHubUpdateChecker.checkLatest(repo, CURRENT_VERSION);
+                GitHubUpdateChecker.ReleaseInfo info = GitHubUpdateChecker.checkUpdates(repo, currentVersion);
                 runOnUiThread(() -> {
                     if (!info.ok) {
                         checkStatus.setText("Error: " + info.error);
@@ -78,9 +115,7 @@ public class UpdateManagerActivity extends Activity {
                     }
                     if (info.updateAvailable) {
                         checkStatus.setText("UPDATE AVAILABLE: " + info.tag + "\n" + info.name);
-                        Button dl = UiKit.primaryButton(this, "Open Release " + info.tag);
-                        dl.setOnClickListener(x -> openUrl(!info.apkUrl.isEmpty() ? info.apkUrl : info.htmlUrl));
-                        ghCard.addView(dl);
+                        UpdateDialog.show(this, info, currentVersion);
                     } else {
                         checkStatus.setText("Up to date! Latest release: " + info.tag);
                     }
@@ -91,14 +126,33 @@ public class UpdateManagerActivity extends Activity {
         body.addView(ghCard);
 
         LinearLayout notes = UiKit.card(this);
-        notes.addView(UiKit.text(this, "What's New in v6.2.0", 14, UiKit.TEXT, true));
+        notes.addView(UiKit.text(this, "What's New in v6.3.0", 14, UiKit.TEXT, true));
         notes.addView(UiKit.text(this,
-                "• Redesigned Minimal Home Dashboard: Hero card + clean 2×2 grid (Virtual PC, File Manager, Tools & Advanced, Settings)\n" +
-                "• New Tools & Advanced hub groups all 8 power-user modules (ISO, Disk, Engine, Performance, App Library, Browser, Diagnostics, Updates) — zero features removed\n" +
-                "• Compact Help & Legal Credits + Official Telegram footer\n" +
-                "• Includes all v6.1.5 fixes: no more 43°C zoom/crash, bundled QEMU 9.2.0 + keymaps/en-us + all 16 ROMs, disk validation guard, QMP/VNC retry, unified ≡ menu & clean glow arrow",
+                "• New In-App Update Popup: sleek dark rounded dialog appears automatically when a new GitHub Release is available\n" +
+                "• Multi-version scrollable changelog with formatted bold headings and bullet lists\n" +
+                "• Skip this version / Later / Update controls (Skip persists across launches; Later snoozes for the current session)\n" +
+                "• Direct HTTPS APK downloader with progress bar, APK integrity check, and Android PackageInstaller handoff (keeps your Windows files safe)\n" +
+                "• Includes all v6.2.0 features: minimal Home dashboard, Tools & Advanced hub, bundled QEMU 9.2.0 + all 16 ROMs/keymaps, and unified ≡ menu",
                 12, UiKit.MUTED, false));
         body.addView(notes);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refreshSkippedUi();
+        UpdateDialog.resumePendingInstallIfPermitted(this);
+    }
+
+    private void refreshSkippedUi() {
+        String sk = GitHubUpdateChecker.getSkippedVersion(this);
+        if (sk == null || sk.isEmpty()) {
+            skippedInfo.setText("Skipped version: None");
+            clearSkipBtn.setVisibility(View.GONE);
+        } else {
+            skippedInfo.setText("Skipped version: " + sk);
+            clearSkipBtn.setVisibility(View.VISIBLE);
+        }
     }
 
     private void openUrl(String url) {

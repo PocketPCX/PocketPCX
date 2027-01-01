@@ -275,6 +275,9 @@ public class DesktopHostActivity extends Activity {
         } else {
             startModeB();
         }
+
+        root.postDelayed(() -> com.pocketpcx.desktop.updates.UpdateDialog.checkAndShowIfAvailable(
+                this, com.pocketpcx.desktop.updates.GitHubUpdateChecker.getInstalledVersion(this), false), 3000);
     }
 
     private View buildFloatingControls() {
@@ -2255,6 +2258,12 @@ public class DesktopHostActivity extends Activity {
                 } catch (Throwable ignored) {}
             }
         }, "PocketPCX-Thermal").start();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        com.pocketpcx.desktop.updates.UpdateDialog.resumePendingInstallIfPermitted(this);
     }
 
     @Override
