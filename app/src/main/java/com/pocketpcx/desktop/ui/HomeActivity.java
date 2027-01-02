@@ -108,7 +108,7 @@ public class HomeActivity extends Activity {
     }
 
     private void render() {
-        body = UiKit.pageRoot(this, "PocketPCX", "v6.4.10  •  ARM64 PC Platform");
+        body = UiKit.pageRoot(this, "PocketPCX", "v6.4.11  •  ARM64 PC Platform");
 
         boolean hasRootfs = new File(SandboxPaths.rootfsDir(this), "Windows/System32/ntdll.dll").exists();
         boolean hasQemu = SandboxPaths.hasQemuBinary(this, "x86_64") || SandboxPaths.hasQemuBinary(this, "aarch64");

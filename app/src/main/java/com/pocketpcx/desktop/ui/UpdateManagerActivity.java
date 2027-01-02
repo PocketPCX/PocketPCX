@@ -126,13 +126,12 @@ public class UpdateManagerActivity extends Activity {
         body.addView(ghCard);
 
         LinearLayout notes = UiKit.card(this);
-        notes.addView(UiKit.text(this, "What's New in v6.4.10", 14, UiKit.TEXT, true));
+        notes.addView(UiKit.text(this, "What's New in v6.4.11", 14, UiKit.TEXT, true));
         notes.addView(UiKit.text(this,
-                "• Fixed Scroll & Pad Capsule not appearing on screen (initScrollCapsule() is now properly attached in DesktopHostActivity.onCreate())\n" +
-                "• New crisp circular Scroll & Pad toggle button added right inside the bottom-right floating cluster ([ ✦ ] [ ⌨ ] [ 🖱 ] [ ≡ ]) for both Mode A and Mode B\n" +
-                "• Tap the button to show/hide the Scroll & Cursor-Pad capsule; long-press to switch directly between Rail (Up/Down + Left/Right scroll) and Mini Cursor-Pad mode\n" +
-                "• Vector Canvas icon glows blue when Rail is active and cyan crosshair when Pad is active — zero missing font glyphs on any Android version\n" +
-                "• Automatic 98 dp bottom-edge clearance keeps the capsule cleanly above the floating buttons on all landscape phone screens",
+                "• Brand-New PocketPCX App Icon: vibrant custom mascot + glowing blue Window + X + PCX badge updated across all launcher densities (mdpi–xxxhdpi) and Android adaptive icon layers\n" +
+                "• New Animated App Intro (8s 1080×1920): SplashActivity now plays the custom PocketPCX mascot animation with audio on startup, complete with a top-right Skip button, live readiness badges, static fallback logo, and safety timeout\n" +
+                "• Uncompressed MP4 packaging (-0 mp4) ensures instant direct playback on Android 8.0–16 without extraction delays\n" +
+                "• Includes all v6.4.10 fixes: attached Scroll & Cursor-Pad capsule, bottom-right floating toggle button, and 98 dp edge clearance",
                 12, UiKit.MUTED, false));
         body.addView(notes);
     }

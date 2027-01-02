@@ -46,6 +46,7 @@ build_variant() {
   [[ "$mode" == "debug" ]] && dbg_flag=(--debug-mode)
   "$BT/aapt2" link -o "$vdir/base.apk" -I "$ANDROID_JAR" \
     --manifest "$APP/AndroidManifest.xml" --java "$vdir/gen" \
+    -0 mp4 \
     "${dbg_flag[@]}" "$vdir/res/compiled.zip"
 
   echo "[apk:$mode] Compiling Java sources (JDK 17 target)..."

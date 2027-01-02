@@ -274,6 +274,20 @@ public final class HostUnitTests {
                     hostSrc.contains("initScrollCapsule();")
                             && hostSrc.contains("scrollPadFab = makeCircleFab(")
                             && hostSrc.contains("toggleScrollCapsuleMode()"));
+            File mp4 = new File("app/src/main/res/raw/intro_video.mp4");
+            boolean isMp4 = false;
+            if (mp4.isFile() && mp4.length() > 16) {
+                try (FileInputStream mis = new FileInputStream(mp4)) {
+                    byte[] h = new byte[12];
+                    if (mis.read(h) == 12) {
+                        isMp4 = h[4] == 'f' && h[5] == 't' && h[6] == 'y' && h[7] == 'p';
+                    }
+                }
+            }
+            String splashSrc = java.nio.file.Files.readString(java.nio.file.Paths.get(
+                    "app/src/main/java/com/pocketpcx/desktop/ui/SplashActivity.java"));
+            check("Custom intro_video.mp4 is valid MP4 and wired in SplashActivity",
+                    isMp4 && splashSrc.contains("R.raw.intro_video") && splashSrc.contains("Skip"));
         }
 
         // Cleanup
