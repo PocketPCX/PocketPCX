@@ -227,7 +227,7 @@ public class SettingsActivity extends Activity {
                 "• EXE Consent Gate: Always On\n" +
                 "• Hidden Telemetry: Disabled\n" +
                 "• Mode A Note: Windows internal ACLs/containers are not enforced\n" +
-                "• Current Version: PocketPCX v6.4.11 (Build 34)",
+                "• Current Version: PocketPCX v6.4.12 (Build 35)",
                 11, UiKit.MUTED, false));
         Button oobeBtn = UiKit.secondaryButton(this, "Windows Account & Setup (OOBE)");
         oobeBtn.setOnClickListener(v -> startActivity(new android.content.Intent(this, com.pocketpcx.desktop.oobe.WindowsProfileActivity.class)));
@@ -261,7 +261,7 @@ public class SettingsActivity extends Activity {
         LinearLayout aboutCard = UiKit.card(this);
         aboutCard.addView(UiKit.text(this, "About & Open Source Credits", 13, UiKit.TEXT, true));
         aboutCard.addView(UiKit.text(this,
-                "PocketPCX v6.4.11 (Build 34) • com.pocketpcx.desktop\n" +
+                "PocketPCX v6.4.12 (Build 35) • com.pocketpcx.desktop\n" +
                 "Based on PocketNT, https://github.com/everettjf/PocketNT\n" +
                 "Licensed under GNU GPL v3.0 + Section 7 Additional Terms.",
                 11, UiKit.MUTED, false));

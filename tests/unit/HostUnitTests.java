@@ -286,8 +286,14 @@ public final class HostUnitTests {
             }
             String splashSrc = java.nio.file.Files.readString(java.nio.file.Paths.get(
                     "app/src/main/java/com/pocketpcx/desktop/ui/SplashActivity.java"));
-            check("Custom intro_video.mp4 is valid MP4 and wired in SplashActivity",
-                    isMp4 && splashSrc.contains("R.raw.intro_video") && splashSrc.contains("Skip"));
+            check("Custom intro_video.mp4 plays via TextureView at high speed with zero Skip/static icon",
+                    isMp4
+                            && splashSrc.contains("R.raw.intro_video")
+                            && splashSrc.contains("TextureView")
+                            && splashSrc.contains("openRawResourceFd")
+                            && splashSrc.contains("INTRO_SPEED")
+                            && !splashSrc.contains("\"Skip")
+                            && !splashSrc.contains("R.drawable.splash_art"));
         }
 
         // Cleanup

@@ -126,12 +126,12 @@ public class UpdateManagerActivity extends Activity {
         body.addView(ghCard);
 
         LinearLayout notes = UiKit.card(this);
-        notes.addView(UiKit.text(this, "What's New in v6.4.11", 14, UiKit.TEXT, true));
+        notes.addView(UiKit.text(this, "What's New in v6.4.12", 14, UiKit.TEXT, true));
         notes.addView(UiKit.text(this,
-                "• Brand-New PocketPCX App Icon: vibrant custom mascot + glowing blue Window + X + PCX badge updated across all launcher densities (mdpi–xxxhdpi) and Android adaptive icon layers\n" +
-                "• New Animated App Intro (8s 1080×1920): SplashActivity now plays the custom PocketPCX mascot animation with audio on startup, complete with a top-right Skip button, live readiness badges, static fallback logo, and safety timeout\n" +
-                "• Uncompressed MP4 packaging (-0 mp4) ensures instant direct playback on Android 8.0–16 without extraction delays\n" +
-                "• Includes all v6.4.10 fixes: attached Scroll & Cursor-Pad capsule, bottom-right floating toggle button, and 98 dp edge clearance",
+                "• Fixed Intro Video Playback (TextureView + MediaPlayer + AssetFileDescriptor): replaced buggy hidden VideoView so the animated mascot intro plays immediately & fullscreen on Android 8–16\n" +
+                "• Faster Crisp Intro (~3.7s at 2.15× speed) with automatic 4.6s safety cutoff — no more slow 8-second wait\n" +
+                "• Removed static app icon image, Skip button, and overlapping bottom pills from the splash screen for a clean cinema-grade launch\n" +
+                "• Seamless Full-Bleed App Icon: cleanly removed outer dark borders and corner lines; centered inside Android's safe zone so Circle, Squircle, Rounded, and Square launchers all look razor-sharp",
                 12, UiKit.MUTED, false));
         body.addView(notes);
     }
