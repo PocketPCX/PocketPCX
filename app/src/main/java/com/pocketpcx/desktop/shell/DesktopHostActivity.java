@@ -110,6 +110,7 @@ public class DesktopHostActivity extends Activity {
     private TextView consoleLog;
     private LinearLayout softKeyBar;
     private View floatingCluster;
+    private TextView scrollPadFab;
     private TextView keyboardFab;
     private TextView mouseToggleFab;
     private TextView menuFab;
@@ -258,6 +259,9 @@ public class DesktopHostActivity extends Activity {
         chipLp.topMargin = UiKit.dp(this, 14);
         root.addView(bootChip, chipLp);
 
+        // 5b. Tactile Scroll & Mini Cursor-Pad Capsule (anchored along edge, clear of bottom-right buttons)
+        initScrollCapsule();
+
         // 6. PocketNT-style compact floating circular buttons (bottom-right)
         floatingCluster = buildFloatingControls();
         FrameLayout.LayoutParams fabLp = new FrameLayout.LayoutParams(
@@ -295,6 +299,19 @@ public class DesktopHostActivity extends Activity {
         row.setGravity(Gravity.CENTER_VERTICAL);
 
         int szPx = UiKit.dp(this, displayPrefs.floatingIconDp);
+        // Dedicated Scroll & Mini Cursor-Pad toggle button right inside the bottom-right cluster
+        scrollPadFab = makeCircleFab("");
+        scrollPadFab.setContentDescription("Toggle Scroll & Cursor Pad");
+        scrollPadFab.setOnClickListener(v -> toggleScrollCapsule());
+        scrollPadFab.setOnLongClickListener(v -> {
+            toggleScrollCapsuleMode();
+            return true;
+        });
+        updateScrollPadFabVisual();
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(szPx, szPx);
+        slp.rightMargin = UiKit.dp(this, 8);
+        row.addView(scrollPadFab, slp);
+
         if (!modeB) {
             keyboardFab = makeCircleFab("⌨");
             keyboardFab.setContentDescription("Toggle Keyboard");
@@ -329,6 +346,11 @@ public class DesktopHostActivity extends Activity {
         int szPx = UiKit.dp(this, dp);
         float iconSp = Math.max(13f, dp * 0.40f);
         float menuSp = Math.max(15f, dp * 0.475f);
+        if (scrollPadFab != null) {
+            ViewGroup.LayoutParams lp = scrollPadFab.getLayoutParams();
+            if (lp != null) { lp.width = szPx; lp.height = szPx; scrollPadFab.setLayoutParams(lp); }
+            updateScrollPadFabVisual();
+        }
         if (keyboardFab != null) {
             ViewGroup.LayoutParams lp = keyboardFab.getLayoutParams();
             if (lp != null) { lp.width = szPx; lp.height = szPx; keyboardFab.setLayoutParams(lp); }
@@ -363,6 +385,80 @@ public class DesktopHostActivity extends Activity {
         gd.setColor(fill);
         gd.setStroke(Math.max(1, UiKit.dp(this, 1)), stroke);
         return gd;
+    }
+
+    private void updateScrollPadFabVisual() {
+        if (scrollPadFab == null) return;
+        final boolean on = displayPrefs.scrollRailEnabled;
+        final boolean pad = displayPrefs.scrollRailPadMode;
+        final int fill = on ? (pad ? 0xDD06B6D4 : 0xDD0284C7) : 0x9A0E1522;
+        final int stroke = on ? 0xCCFFFFFF : 0x66FFFFFF;
+        final int strokePx = Math.max(1, UiKit.dp(this, 1));
+        scrollPadFab.setBackground(new android.graphics.drawable.Drawable() {
+            private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            private final android.graphics.Path path = new android.graphics.Path();
+
+            @Override
+            public void draw(android.graphics.Canvas c) {
+                android.graphics.Rect b = getBounds();
+                float cx = b.exactCenterX();
+                float cy = b.exactCenterY();
+                float r = Math.min(b.width(), b.height()) * 0.5f - strokePx * 0.5f;
+                p.setStyle(android.graphics.Paint.Style.FILL);
+                p.setColor(fill);
+                c.drawCircle(cx, cy, r, p);
+                p.setStyle(android.graphics.Paint.Style.STROKE);
+                p.setStrokeWidth(strokePx);
+                p.setColor(stroke);
+                c.drawCircle(cx, cy, r, p);
+
+                // Crisp 4-way scroll/cursor vector icon (works on every Android font)
+                float s = r * 0.44f;
+                float arm = s * 0.34f;
+                p.setColor(Color.WHITE);
+                p.setStrokeWidth(Math.max(1.6f, r * 0.085f));
+                p.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+                p.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+
+                if (on && pad) {
+                    // Mini cursor crosshair puck icon when PAD mode is active
+                    float pr = s * 0.62f;
+                    c.drawCircle(cx, cy, pr, p);
+                    c.drawLine(cx - s, cy, cx - pr * 0.55f, cy, p);
+                    c.drawLine(cx + pr * 0.55f, cy, cx + s, cy, p);
+                    c.drawLine(cx, cy - s, cx, cy - pr * 0.55f, p);
+                    c.drawLine(cx, cy + pr * 0.55f, cx, cy + s, p);
+                    p.setStyle(android.graphics.Paint.Style.FILL);
+                    c.drawCircle(cx, cy, Math.max(1.5f, r * 0.09f), p);
+                } else {
+                    // 4-way scroll arrows (▲▼◄►)
+                    c.drawLine(cx, cy - s, cx, cy + s, p);
+                    c.drawLine(cx - s, cy, cx + s, cy, p);
+                    path.reset();
+                    // Up
+                    path.moveTo(cx - arm, cy - s + arm);
+                    path.lineTo(cx, cy - s);
+                    path.lineTo(cx + arm, cy - s + arm);
+                    // Down
+                    path.moveTo(cx - arm, cy + s - arm);
+                    path.lineTo(cx, cy + s);
+                    path.lineTo(cx + arm, cy + s - arm);
+                    // Left
+                    path.moveTo(cx - s + arm, cy - arm);
+                    path.lineTo(cx - s, cy);
+                    path.lineTo(cx - s + arm, cy + arm);
+                    // Right
+                    path.moveTo(cx + s - arm, cy - arm);
+                    path.lineTo(cx + s, cy);
+                    path.lineTo(cx + s - arm, cy + arm);
+                    c.drawPath(path, p);
+                }
+            }
+
+            @Override public void setAlpha(int alpha) { p.setAlpha(alpha); }
+            @Override public void setColorFilter(android.graphics.ColorFilter cf) { p.setColorFilter(cf); }
+            @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+        });
     }
 
     private void updateMouseFabVisual() {
@@ -2224,6 +2320,7 @@ public class DesktopHostActivity extends Activity {
                 displayPrefs.scrollRailCollapsed = collapsed;
                 displayPrefs.scrollRailPadMode = padMode;
                 displayPrefs.save(DesktopHostActivity.this);
+                updateScrollPadFabVisual();
             }
         });
         root.addView(scrollCapsule);
@@ -2238,11 +2335,35 @@ public class DesktopHostActivity extends Activity {
             scrollCapsule.configure(displayPrefs.scrollRailRight, displayPrefs.scrollRailYFraction,
                     displayPrefs.scrollRailCollapsed, displayPrefs.scrollRailPadMode);
             scrollCapsule.setVisibility(displayPrefs.scrollRailEnabled ? View.VISIBLE : View.GONE);
-            if (displayPrefs.scrollRailEnabled) scrollCapsule.wake();
+            if (displayPrefs.scrollRailEnabled) {
+                scrollCapsule.bringToFront();
+                if (floatingCluster != null) floatingCluster.bringToFront();
+                scrollCapsule.wake();
+            }
         }
+        updateScrollPadFabVisual();
         Toast.makeText(this, displayPrefs.scrollRailEnabled
-                ? "Scroll & Pad ON — tap ⇅/⊹ pill to switch, drag ⠿ to move"
-                : "Scroll & Pad hidden (re-enable in ≡ → More Tools)", Toast.LENGTH_SHORT).show();
+                ? (displayPrefs.scrollRailPadMode ? "Mini Cursor Pad ON (long-press button for Rail)" : "Scroll Rail ON (long-press button for Pad)")
+                : "Scroll & Pad hidden", Toast.LENGTH_SHORT).show();
+    }
+
+    private void toggleScrollCapsuleMode() {
+        displayPrefs.scrollRailEnabled = true;
+        displayPrefs.scrollRailCollapsed = false;
+        displayPrefs.scrollRailPadMode = !displayPrefs.scrollRailPadMode;
+        displayPrefs.save(this);
+        if (scrollCapsule != null) {
+            scrollCapsule.configure(displayPrefs.scrollRailRight, displayPrefs.scrollRailYFraction,
+                    false, displayPrefs.scrollRailPadMode);
+            scrollCapsule.setVisibility(View.VISIBLE);
+            scrollCapsule.bringToFront();
+            if (floatingCluster != null) floatingCluster.bringToFront();
+            scrollCapsule.wake();
+        }
+        updateScrollPadFabVisual();
+        Toast.makeText(this, displayPrefs.scrollRailPadMode
+                ? "Mini Cursor Pad ON — slide to move, tap to click"
+                : "Scroll Rail ON — Up/Down & Left/Right scroll", Toast.LENGTH_SHORT).show();
     }
 
     private boolean handleTouchModeB(View v, MotionEvent e) {
@@ -2483,6 +2604,7 @@ public class DesktopHostActivity extends Activity {
         gameOverlay = wrap;
         root.addView(gameOverlay, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        if (scrollCapsule != null) scrollCapsule.bringToFront();
         if (floatingCluster != null) floatingCluster.bringToFront();
     }
 

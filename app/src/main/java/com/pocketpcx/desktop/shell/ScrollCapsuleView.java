@@ -230,16 +230,18 @@ public final class ScrollCapsuleView extends View {
         ViewGroup.LayoutParams raw = getLayoutParams();
         if (!(raw instanceof FrameLayout.LayoutParams)) return;
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) raw;
-        int w = collapsed ? dpInt(22) : (padMode ? dpInt(116) : dpInt(46));
-        int h = collapsed ? dpInt(60) : (padMode ? dpInt(244) : dpInt(252));
-        lp.width = w;
-        lp.height = h;
         View parent = getParent() instanceof View ? (View) getParent() : null;
         int ph = parent != null && parent.getHeight() > 0 ? parent.getHeight() : getResources().getDisplayMetrics().heightPixels;
-        int topMax = Math.max(dpInt(14), ph - h - dpInt(52));
+        int bottomReserve = dpInt(98); // keeps capsule clear above the bottom-right [⇅ ⌨ 🖱 ≡] cluster
+        int targetH = collapsed ? dpInt(60) : (padMode ? dpInt(244) : dpInt(252));
+        int h = collapsed ? targetH : Math.min(targetH, Math.max(dpInt(168), ph - bottomReserve - dpInt(10)));
+        int w = collapsed ? dpInt(22) : (padMode ? dpInt(116) : dpInt(46));
+        lp.width = w;
+        lp.height = h;
+        int topMax = Math.max(dpInt(10), ph - h - bottomReserve);
         lp.leftMargin = alignRight ? 0 : dpInt(collapsed ? 0 : 8);
         lp.rightMargin = alignRight ? dpInt(collapsed ? 0 : 8) : 0;
-        lp.topMargin = Math.max(dpInt(12), Math.min(topMax, Math.round(ph * yFraction)));
+        lp.topMargin = Math.max(dpInt(10), Math.min(topMax, Math.round(ph * yFraction)));
         lp.gravity = android.view.Gravity.TOP | (alignRight ? android.view.Gravity.END : android.view.Gravity.START);
         setLayoutParams(lp);
     }

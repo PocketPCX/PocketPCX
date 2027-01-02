@@ -126,13 +126,13 @@ public class UpdateManagerActivity extends Activity {
         body.addView(ghCard);
 
         LinearLayout notes = UiKit.card(this);
-        notes.addView(UiKit.text(this, "What's New in v6.4.9", 14, UiKit.TEXT, true));
+        notes.addView(UiKit.text(this, "What's New in v6.4.10", 14, UiKit.TEXT, true));
         notes.addView(UiKit.text(this,
-                "• Upgraded Tactile Scroll & Mini Cursor-Pad Capsule (ScrollCapsuleView): 1-tap toggle pill (⇅ RAIL | ⊹ PAD) right inside the frosted glassmorphic edge capsule\n" +
-                "• Left ↔ Right Horizontal Scroll: drag the 2D roller track sideways (animated vertical ticks + inertial momentum) or tap/hold the dedicated ◄ / ► nudge buttons — real WM_MOUSEHWHEEL in Mode A & RFB wheel bits 32/64 in Mode B\n" +
-                "• Mini Precision Cursor Pad (116 × 244 dp): dotted relative trackpad with live cyan crosshair puck, smooth sub-pixel cursor movement, tap = Left Click, double-tap = Double Click, long-press = Right Click, plus micro ◄ | ▲ | ▼ | ► scroll strip & big L | R buttons\n" +
-                "• Remembers your Rail/Pad mode, Left/Right edge snap, vertical position, and collapsed tab state across sessions\n" +
-                "• Toggle ON/OFF anytime in ≡ → More Tools → Scroll & Pad",
+                "• Fixed Scroll & Pad Capsule not appearing on screen (initScrollCapsule() is now properly attached in DesktopHostActivity.onCreate())\n" +
+                "• New crisp circular Scroll & Pad toggle button added right inside the bottom-right floating cluster ([ ✦ ] [ ⌨ ] [ 🖱 ] [ ≡ ]) for both Mode A and Mode B\n" +
+                "• Tap the button to show/hide the Scroll & Cursor-Pad capsule; long-press to switch directly between Rail (Up/Down + Left/Right scroll) and Mini Cursor-Pad mode\n" +
+                "• Vector Canvas icon glows blue when Rail is active and cyan crosshair when Pad is active — zero missing font glyphs on any Android version\n" +
+                "• Automatic 98 dp bottom-edge clearance keeps the capsule cleanly above the floating buttons on all landscape phone screens",
                 12, UiKit.MUTED, false));
         body.addView(notes);
     }

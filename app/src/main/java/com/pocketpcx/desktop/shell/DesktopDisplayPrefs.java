@@ -43,7 +43,7 @@ public final class DesktopDisplayPrefs {
     // Unique vertical Tactile Scroll & Mouse Capsule
     public boolean scrollRailEnabled = true;
     public boolean scrollRailRight = true;
-    public float scrollRailYFraction = 0.24f;
+    public float scrollRailYFraction = 0.08f;
     public boolean scrollRailCollapsed = false;
     public boolean scrollRailPadMode = false;
 
@@ -95,7 +95,7 @@ public final class DesktopDisplayPrefs {
         p.cursorClickRipple = sp.getBoolean("cursorClickRipple", true);
         p.scrollRailEnabled = sp.getBoolean("scrollRailEnabled", true);
         p.scrollRailRight = sp.getBoolean("scrollRailRight", true);
-        p.scrollRailYFraction = Math.max(0.06f, Math.min(0.82f, sp.getFloat("scrollRailYFraction", 0.24f)));
+        p.scrollRailYFraction = Math.max(0.06f, Math.min(0.82f, sp.getFloat("scrollRailYFraction", 0.08f)));
         p.scrollRailCollapsed = sp.getBoolean("scrollRailCollapsed", false);
         p.scrollRailPadMode = sp.getBoolean("scrollRailPadMode", false);
         return p;

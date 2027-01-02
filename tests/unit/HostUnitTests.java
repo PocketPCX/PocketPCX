@@ -270,6 +270,10 @@ public final class HostUnitTests {
                             && hostSrc.contains("panelView.moveCursorBy(dxPx, dyPx)")
                             && hostSrc.contains("wheelDelta > 0 ? 64 : 32")
                             && prefsDisplaySrc.contains("scrollRailPadMode"));
+            check("initScrollCapsule() invoked in onCreate and scrollPadFab in floating cluster",
+                    hostSrc.contains("initScrollCapsule();")
+                            && hostSrc.contains("scrollPadFab = makeCircleFab(")
+                            && hostSrc.contains("toggleScrollCapsuleMode()"));
         }
 
         // Cleanup
